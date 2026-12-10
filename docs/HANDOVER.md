@@ -43,7 +43,7 @@ Use PowerShell/CMD on Windows — Git Bash breaks the FVM wrapper.
 
 Carried forward deliberately — see also README "Known Limitations":
 
-- **Phase 15:** GitHub repo creation, remote, CI workflow (Flutter 3.50.2 pin).
+- **Phase 15:** repository pushed to `github.com/asib-research/TaskNext`; CI workflow configured (`.github/workflows/ci.yml`) — hosted run status tracked in TESTING.md §9.
 - **Phase 16:** final application IDs, production signing, AAB, Play listing/Data Safety, dependency advisory recheck.
 - **Phase 17:** final cleanup and handover verification.
 - iOS never built/run (needs macOS); iOS backup exclusion undecided.

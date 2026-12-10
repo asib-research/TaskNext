@@ -13,7 +13,12 @@ This document records the **current verified build state** and what remains befo
 
 Release merged manifest verified: **no permissions**, `allowBackup="false"`, `dataExtractionRules` present, no `debuggable` flag.
 
-## 2. Pending Before Release (Phase 16 scope)
+## 2. Repository & CI State
+
+- Remote: `https://github.com/asib-research/TaskNext.git`, default branch `main`.
+- CI (`.github/workflows/ci.yml`): triggers on push/PR to `main` + manual dispatch; pinned Flutter 3.50.2 via `subosito/flutter-action`; gates = pub get, generated-code drift check, format, analyze, `flutter test --coverage`, LCOV artifact upload. Hosted execution status is reported in TESTING.md §9 — do not assume green until a run is observed.
+
+## 3. Pending Before Release (Phase 16 scope)
 
 - **Application identifiers** — `com.example.task_next` (Android) / `com.example.taskNext` (iOS) are placeholders; final IDs require approval.
 - **Production signing** — generate upload keystore, `key.properties` (git-ignored), wire `signingConfigs`; never commit credentials.
@@ -22,14 +27,14 @@ Release merged manifest verified: **no permissions**, `allowBackup="false"`, `da
 - **Dependency advisory recheck** — no automated advisory scan has been run; recheck all deps before submission.
 - **iOS** — no macOS verification performed; iOS release is out of scope unless a Mac environment is provided.
 
-## 3. Explicit Non-Claims
+## 4. Explicit Non-Claims
 
 - The debug-signed release APK is **not** a production artifact.
 - No Google Play upload, review, or publication has occurred.
 - Android backup exclusion is configuration-verified, not transfer-tested on physical devices.
 - iOS backup behavior is unverified.
 
-## 4. Rollback / Maintenance Notes
+## 5. Rollback / Maintenance Notes
 
 - All persistence is a single Hive box; uninstalling the app deletes all data (no export in scope).
 - Schema changes require new `@HiveField` ids only — see DATABASE.md §7.

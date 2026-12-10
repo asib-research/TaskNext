@@ -1,4 +1,12 @@
-# TaskNext
+<p align="center">
+  <img src="docs/branding/play_store_512.png" width="96" alt="TaskNext app icon">
+</p>
+
+<h1 align="center">TaskNext</h1>
+
+<p align="center">
+  <a href="https://github.com/asib-research/TaskNext/actions/workflows/ci.yml"><img src="https://github.com/asib-research/TaskNext/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
 
 A professional, fully offline todo management application built with Flutter — created as a technical assessment demonstrating production-grade engineering: clean architecture, comprehensive testing, and release preparation.
 
@@ -34,16 +42,18 @@ Empty state, delete confirmation, and landscape:
 
 **Mobile — dark theme**
 
-![Dark task list](docs/screenshots/mobile/dark/list_populated.png)
-![Dark add task](docs/screenshots/mobile/dark/add_task.png)
+| Task list | Add task | Update task | Delete dialog |
+|---|---|---|---|
+| ![Dark task list](docs/screenshots/mobile/dark/list_populated.png) | ![Dark add task](docs/screenshots/mobile/dark/add_task.png) | ![Dark update task](docs/screenshots/mobile/dark/update_task.png) | ![Dark delete dialog](docs/screenshots/mobile/dark/delete_dialog.png) |
 
-**Tablet — `tablet_api36` emulator**
+**Tablet — `tablet_api36` emulator** (2560×1600, landscape-native)
 
 | Task list | Add task | Update task |
 |---|---|---|
 | ![Tablet list](docs/screenshots/tablet/light/list_populated.png) | ![Tablet add](docs/screenshots/tablet/light/add_task.png) | ![Tablet update](docs/screenshots/tablet/light/update_task.png) |
 
 ![Tablet dark](docs/screenshots/tablet/dark/list_populated.png)
+![Tablet portrait](docs/screenshots/tablet/light/list_portrait.png)
 
 Process-restart verification captures: [`docs/screenshots/verification/`](docs/screenshots/verification/).
 
@@ -148,12 +158,14 @@ Regenerate only when `TodoModel` schema changes.
 
 ```powershell
 flutter analyze                            # static analysis — clean
-dart format --set-exit-if-changed .        # formatting
+dart format --set-exit-if-changed lib test integration_test
 flutter test                               # 233 unit/widget/architecture tests
 flutter test --coverage                    # coverage/lcov.info
 flutter test integration_test -d <id>      # 10 on-device Hive E2E scenarios
 flutter build apk --debug|--profile|--release
 ```
+
+GitHub Actions CI runs the same gates on every push/PR to `main`: pinned Flutter 3.50.2 setup, `pub get`, generated-code drift check (`build_runner` + `git diff`), format check, `flutter analyze`, `flutter test --coverage`, and an LCOV artifact upload. Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 Latest verified results: **233/233 unit+widget tests pass**; **10/10 integration tests** on TECNO KF8 (Android 11) and `tablet_api36` emulator; line coverage **98.9% non-generated** (787/796), 97.9% raw. Test catalog: [docs/TEST_CASES.md](docs/TEST_CASES.md); strategy: [docs/TESTING.md](docs/TESTING.md).
 
