@@ -439,6 +439,139 @@ void main() {
       });
     });
 
+    group('stale-form concurrency', () {
+      test('external completion toggle survives a stale form submit', () async {
+        repository.seed(makeTodo('s1', title: 'Stale'));
+        final vm = buildFormVm(todoId: 's1');
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+
+        // Simulates the list completion toggle while the form is open.
+        await updateTodo(id: 's1', isCompleted: true);
+
+        vm.updateTitle('Renamed');
+        expect(await vm.submit(), isTrue);
+
+        final saved = await repository.getById('s1');
+        expect(saved.title, 'Renamed');
+        expect(saved.isCompleted, isTrue);
+      });
+
+      test('external description edit survives a title-only submit', () async {
+        repository.seed(makeTodo('s2').copyWith(description: 'orig'));
+        final vm = buildFormVm(todoId: 's2');
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+
+        await updateTodo(id: 's2', description: 'external');
+        vm.updateTitle('Mine');
+        expect(await vm.submit(), isTrue);
+
+        final saved = await repository.getById('s2');
+        expect(saved.title, 'Mine');
+        expect(saved.description, 'external');
+      });
+
+      test('same-field conflict resolves last-write-wins', () async {
+        repository.seed(makeTodo('s3', title: 'Original'));
+        final vm = buildFormVm(todoId: 's3');
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+
+        await updateTodo(id: 's3', title: 'External title');
+        vm.updateTitle('Form title');
+        expect(await vm.submit(), isTrue);
+
+        expect((await repository.getById('s3')).title, 'Form title');
+      });
+
+      test(
+        'explicit description clearing preserves external title edit',
+        () async {
+          repository.seed(makeTodo('s4').copyWith(description: 'old'));
+          final vm = buildFormVm(todoId: 's4');
+          addTearDown(vm.onClose);
+          await pumpEventQueue();
+
+          await updateTodo(id: 's4', title: 'External rename');
+          vm.updateDescription('   ');
+          expect(await vm.submit(), isTrue);
+
+          final saved = await repository.getById('s4');
+          expect(saved.description, isNull);
+          expect(saved.title, 'External rename');
+        },
+      );
+
+      test('concurrent deletion surfaces a not-found failure', () async {
+        repository.seed(makeTodo('s5'));
+        final vm = buildFormVm(todoId: 's5');
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+
+        vm.updateTitle('Too late');
+        await deleteTodo('s5');
+
+        expect(await vm.submit(), isFalse);
+        expect(vm.state.value.status, TodoFormStatus.failure);
+        expect(vm.state.value.submitErrorMessage, 'Todo not found');
+      });
+
+      test('queue recovers after a failed update and retry succeeds', () async {
+        repository.seed(makeTodo('s6'));
+        final vm = buildFormVm(todoId: 's6');
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+
+        vm.updateTitle('First attempt');
+        repository.updateError = const StorageFailure('disk full');
+        expect(await vm.submit(), isFalse);
+        expect(vm.state.value.status, TodoFormStatus.failure);
+
+        repository.updateError = null;
+        expect(await vm.submit(), isTrue);
+        expect(vm.state.value.status, TodoFormStatus.success);
+        expect((await repository.getById('s6')).title, 'First attempt');
+      });
+
+      test(
+        'unchanged stale submit is a no-op that preserves external edits',
+        () async {
+          repository.seed(makeTodo('s7'));
+          final vm = buildFormVm(todoId: 's7');
+          addTearDown(vm.onClose);
+          await pumpEventQueue();
+
+          await updateTodo(id: 's7', isCompleted: true);
+          final before = repository.updateCallCount;
+
+          expect(await vm.submit(), isTrue);
+          expect(repository.updateCallCount, before);
+          expect((await repository.getById('s7')).isCompleted, isTrue);
+        },
+      );
+
+      test('onClose during a pending update submit resolves safely', () async {
+        repository.seed(makeTodo('s8'));
+        final gate = Completer<void>();
+        final slowRepo = _GatedUpdateRepository(repository, gate.future);
+        final vm = TodoFormViewModel(
+          createTodo: createTodo,
+          updateTodo: UpdateTodo(slowRepo),
+          getTodoById: getTodoById,
+          todoId: 's8',
+        )..onInit();
+        await pumpEventQueue();
+        vm.updateTitle('Gated update');
+
+        final submitFuture = vm.submit();
+        vm.onClose();
+        gate.complete();
+        expect(await submitFuture, isTrue);
+        expect((await repository.getById('s8')).title, 'Gated update');
+      });
+    });
+
     test('form instances do not share mutable state', () async {
       final a = buildFormVm();
       final b = buildFormVm();
@@ -553,6 +686,35 @@ class _GatedCreateRepository extends InMemoryTodoRepository {
 
   @override
   Future<TodoEntity> update(TodoEntity todo) => _inner.update(todo);
+
+  @override
+  Future<void> delete(String id) => _inner.delete(id);
+}
+
+/// Wraps [InMemoryTodoRepository] and holds update calls until [gate] completes.
+class _GatedUpdateRepository extends InMemoryTodoRepository {
+  _GatedUpdateRepository(this._inner, this._gate);
+
+  final InMemoryTodoRepository _inner;
+  final Future<void> _gate;
+
+  @override
+  Future<TodoEntity> update(TodoEntity todo) async {
+    await _gate;
+    return _inner.update(todo);
+  }
+
+  @override
+  Future<List<TodoEntity>> getAll() => _inner.getAll();
+
+  @override
+  Stream<List<TodoEntity>> watchAll() => _inner.watchAll();
+
+  @override
+  Future<TodoEntity> getById(String id) => _inner.getById(id);
+
+  @override
+  Future<TodoEntity> create(TodoEntity todo) => _inner.create(todo);
 
   @override
   Future<void> delete(String id) => _inner.delete(id);

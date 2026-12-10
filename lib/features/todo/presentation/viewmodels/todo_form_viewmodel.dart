@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../domain/entities/todo_entity.dart';
 import '../../domain/usecases/create_todo.dart';
 import '../../domain/usecases/get_todo_by_id.dart';
 import '../../domain/usecases/update_todo.dart';
@@ -172,11 +173,24 @@ class TodoFormViewModel extends GetxController {
 
     try {
       if (current.isUpdate) {
+        // Send only fields the user actually changed relative to the
+        // loaded snapshot. Untouched fields are left unset so a stale
+        // form cannot overwrite newer persisted values written through
+        // other paths (e.g. the list completion toggle) while this
+        // form was open. Same-field conflicts resolve last-write-wins:
+        // the submitted value is the intentional user edit.
+        final original = current.original!;
         await _updateTodo(
-          id: current.original!.id,
-          title: current.title,
-          description: current.normalizedDescription,
-          isCompleted: current.isCompleted,
+          id: original.id,
+          title: current.normalizedTitle == original.title
+              ? null
+              : current.title,
+          description: current.normalizedDescription == original.description
+              ? todoFieldUnset
+              : current.normalizedDescription,
+          isCompleted: current.isCompleted == original.isCompleted
+              ? null
+              : current.isCompleted,
         );
       } else {
         await _createTodo(
