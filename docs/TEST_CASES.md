@@ -77,6 +77,8 @@ Requirement IDs refer to `docs/REQUIREMENTS.md` FR-001..FR-004 and NFRs.
 | VM-10 | §3 | Lifecycle: controllers disposed, mutations no-op after close, no sync loops | A | `todo_viewmodels_test.dart` |
 | VM-11 | §4 | DI graph: lazy singletons, route bindings, instance isolation, cleanup | A | `dependency_injection_test.dart` |
 | VM-12 | FR-001..004 | ViewModels wired to real Hive end-to-end | A | `todo_viewmodels_hive_test.dart` |
+| VM-13 | §8 | Stale form: external toggle/description edits survive submit; same-field last-write-wins; explicit clear preserved | A | `todo_viewmodels_test.dart` (stale-form concurrency) |
+| VM-14 | §8 | Stale form: concurrent delete → NotFound; queue recovery after failure; unchanged stale no-op; pending submit after onClose | A | `todo_viewmodels_test.dart` (stale-form concurrency) |
 
 ## Widget / UI
 
@@ -89,6 +91,10 @@ Requirement IDs refer to `docs/REQUIREMENTS.md` FR-001..FR-004 and NFRs.
 | WT-05 | §10 | Responsive matrix: 320px→tablet, portrait/landscape, dark theme, large text | A | `todo_screens_test.dart`, `responsive_utils_test.dart` |
 | WT-06 | §9 | Reusable components: AppButton/AppTextField/states/dialog row layout | A | `core_widgets_test.dart` |
 | WT-07 | §2 | Zero stateful widgets / setState / StatefulBuilder in project sources | A | `stateless_architecture_test.dart` |
+| WT-08 | §10 | Stream-error path, mutation-failure snackbars, per-card pending isolation, deterministic multi-record order, delete-cancel | A | `todo_screens_test.dart` |
+| WT-09 | §10 | Component depth: AppTextField obscure/keyboard/maxLength/readOnly/suffix/external sync; dialog barrier-dismiss; optional-state variants; custom semantics | A | `core_widgets_test.dart` |
+| WT-10 | §10 | TodoCard dedicated suite: content, completion styling, semantics, pending disable, overflow, dark theme | A | `todo_card_test.dart` |
+| WT-11 | §10 | Extended matrix: breakpoint boundaries 599/600 & 839/840, phone landscape, 2.0 text scale, system theme, keyboard insets | A | `todo_screens_test.dart` |
 
 ## Manual / Device Verification
 
@@ -98,4 +104,5 @@ Requirement IDs refer to `docs/REQUIREMENTS.md` FR-001..FR-004 and NFRs.
 | M-02 | §9 | Persistence across **process restart** (force-stop → relaunch) | A-device | Phase 10 verification |
 | M-03 | §10 | Tablet runtime on `tablet_api36` emulator (2560×1600) | A-device | `tablet_list.png`, `tablet_populated.png` |
 | M-04 | §10 | Light/dark theme, portrait/landscape on device | A-device | Phase 09/10 runs |
-| IT-01 | §12 | `integration_test/` on-device suite | P | Scheduled Phase 12 |
+| IT-01 | §12 | `integration_test/` on-device suite | A-device | `app_test.dart` — TECNO KF8 + tablet_api36 (Phase 12) |
+| IT-02 | FR-001..004 | E2E: full CRUD, no-op `updatedAt`, per-record isolation, rapid double-submit, route-controller disposal, discard-cancel, Hive close/reopen | A | `app_test.dart` |

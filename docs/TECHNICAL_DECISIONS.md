@@ -9,7 +9,7 @@ Decisions are recorded as: context → decision → alternatives → rationale �
 - **Alternatives:** `hive 4.0.0-dev.2` (stale 2023 prerelease — rejected); manual `TypeAdapter` classes with an unsupported engine (rejected); Drift/SQLite/Isar (excluded by spec).
 - **Rationale:** Only maintained, Dart-3-compatible realization of the mandated Hive technology.
 - **Trade-offs:** Package name differs from `package:hive`; community rather than original-author stewardship. Mitigated by identical API surface and active maintenance.
-- **Approval flag:** deviation from literal `package:hive` naming — requires sign-off (see Phase 03 report).
+- **Approval flag:** RESOLVED — Hive CE (`hive_ce`) explicitly approved as satisfying the "Hive" mandate (Phase 12).
 
 ## TD-02 — GetX version 4.7.3
 
@@ -108,12 +108,19 @@ Decisions are recorded as: context → decision → alternatives → rationale �
 - **Trade-offs:** users forfeit backup/restore of todos — acceptable for this app's scope; restoring would require re-entry. iOS: no `UIFileSharingEnabled`; the Hive file lives in the app sandbox and would be included in standard iOS backups — flagged as residual risk (no iOS runtime verification performed).
 - **Note:** encryption-at-rest decision (DATABASE.md §6) unchanged.
 
+## TD-16 — Selective-field form submission prevents stale overwrites (Phase 12)
+
+- **Context:** `TodoFormViewModel` holds a snapshot (`original`) of the record loaded when the update screen opened. While the form is open, other paths (the list completion toggle, a second edit session) can mutate the same record through the serialized `UpdateTodo` queue. Submitting every form field would let a stale snapshot silently overwrite those newer values.
+- **Decision:** On update submit, the ViewModel diffs each field against `original` and forwards only intentionally changed fields to `UpdateTodo` (`title`/`isCompleted` as null-when-unchanged, `description` via the `todoFieldUnset` sentinel). `UpdateTodo` re-reads the latest persisted entity inside the serialized queue and applies just those fields, so untouched fields always reflect the newest persisted state. Same-field conflicts resolve deterministically last-write-wins (the submitted value is the user's intentional edit). Concurrent deletion surfaces `NotFoundFailure` as a form error; unchanged stale submits remain persistence-free no-ops.
+- **Alternatives:** whole-entity replace (rejected — stale overwrite); optimistic concurrency tokens/version fields (over-engineering for a single-user local app, schema change); blocking edits while a form is open (poor UX).
+- **Trade-offs:** a user editing field A cannot see that field B changed underneath them — the form does not auto-refresh `original` mid-session; last-write-wins on same-field conflicts is documented behavior.
+- **Guarantees:** identity/`createdAt` immutable, `updatedAt` only on real mutation, no-op writes skipped, serialized queue preserved, typed failures unchanged.
+
 ## Resolved Versions (Phase 04 verification)
 
 `pubspec.lock` preserves: get 4.7.3, hive_ce 2.24.0 (exact pin), hive_ce_flutter 2.3.4 (exact pin), uuid 4.6.0 (exact pin), hive_ce_generator 1.12.1 (exact pin), build_runner 2.17.1, mocktail 1.0.5, flutter_lints 6.0.0. `material_ui` was added in Phase 04 then removed in Phase 05 (TD-10). `flutter pub deps` confirms no `native_toolchain_c`/`code_assets`/`hooks` in the app dependency path beyond Flutter SDK test-tooling transitives.
 
 ## Open Approval Items
 
-1. **TD-01** — confirm Hive CE (`hive_ce`) satisfies the "Hive" mandate.
-2. **Application ID** — `com.example.task_next` placeholder needs an approved final ID before Phase 16.
+1. **Application ID** — `com.example.task_next` placeholder needs an approved final ID before Phase 16.
 3. Sort order and length limits — adopted from Phase 02 proposals; flag only if evaluators object.

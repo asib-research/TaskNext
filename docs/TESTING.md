@@ -60,31 +60,45 @@ transient artifact). Per-layer percentages are computed by summing
 raw total. Widget tests contribute to coverage because they execute
 the real widget tree.
 
-### Measured results (latest run)
+### Measured results (Phase 12 run, 233 unit/widget tests)
 
 | Layer | Covered/Executable | Coverage |
 | --- | --- | --- |
 | Domain (entity, validation, use cases) | 90/90 | 100% |
 | Data (non-generated) | 56/56 | 100% |
 | Data incl. generated adapter | 81/87 | 93.1% |
-| ViewModels | 125/135 | 92.6% |
-| Presentation (all) | 357/388 | 92.0% |
-| Core | 213/230 | 92.6% |
+| ViewModels | 137/139 | 98.6% |
+| Presentation (all) | 388/391 | 99.2% |
+| Core | 225/230 | 97.8% |
 | App | 28/28 | 100% |
-| **Non-generated total** | **744/792** | **93.9%** |
-| Raw total (incl. generated) | 771/827 | 93.2% |
+| **Non-generated total** | **787/796** | **98.9%** |
+| Raw total (incl. generated) | 814/831 | 97.9% |
 
-Targets: domain ≥95%, data ≥90%, viewmodels ≥90%, overall ≥85% —
-all met.
+Targets: domain ≥95%, data ≥90%, viewmodels ≥90%, presentation ≥95%,
+TodoListView ≥90%, overall ≥85% — all met. These are **line-coverage**
+figures; branch coverage is not measured by lcov.
 
-### Known uncovered lines
+`main.dart` records no executable lines (bootstrap stub) and
+`*.g.dart`/`hive_registrar.g.dart` generated sources are excluded from
+the adjusted total but included in the raw total.
 
-- `app_snack_bar.dart` (8 lines): exercised only via widget flows;
-  partially covered by screen tests.
-- Defensive `catch (error)` branches now covered by non-`Failure`
-  injection tests.
-- `todo_list_view.dart` (77.5%): some responsive/loading branches
-  remain widget-test territory (Phase 12).
+### Coverage history note
+
+Earlier reports cited 96.5% (Phase 11 handover) and 93.9% (an
+intermediate Phase 12 working-tree measurement in this file). Both were
+line-coverage snapshots taken at different points while the widget-test
+suite was still being expanded; denominators also shifted as files
+changed. The Phase 12 figures above are the fresh, authoritative
+measurement (`flutter test --coverage`, 233 tests).
+
+### Known uncovered lines (Phase 12)
+
+- `responsive_utils.dart` (2), `app_database.dart` (2),
+  `responsive_layout.dart` (1), `unsaved_changes_guard.dart` (1),
+  `todo_list_viewmodel.dart` (2), `todo_form_state.dart` (1) — residual
+  defensive/platform branches.
+- Generated sources (`todo_model.g.dart` 6, `hive_registrar.g.dart` 2)
+  excluded from the adjusted total.
 
 ## 7. Reliability
 

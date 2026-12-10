@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -12,6 +14,7 @@ import 'package:task_next/features/todo/domain/usecases/get_todo_by_id.dart';
 import 'package:task_next/features/todo/domain/usecases/get_todos.dart';
 import 'package:task_next/features/todo/domain/usecases/update_todo.dart';
 import 'package:task_next/features/todo/domain/usecases/watch_todos.dart';
+import 'package:task_next/features/todo/presentation/widgets/todo_card.dart';
 
 import '../helpers/in_memory_todo_repository.dart';
 
@@ -106,6 +109,28 @@ void main() {
       expect(find.text('Todo r'), findsOneWidget);
     });
 
+    testWidgets('stream failure surfaces error state and retry recovers', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      expect(find.text('No tasks yet'), findsOneWidget);
+
+      // Emit through the repository stream while a record is written so
+      // the live subscription (not the initial read) reports the error.
+      repository.streamError = StateError('stream broke');
+      repository.seed(makeTodo('x', title: 'Streamed'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Failed to load todos'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+
+      repository.streamError = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Streamed x'), findsOneWidget);
+    });
+
     testWidgets('delete requires confirmation then removes the todo', (
       tester,
     ) async {
@@ -131,6 +156,144 @@ void main() {
 
       expect(find.text('New task'), findsOneWidget);
       expect(find.text('Create task'), findsOneWidget);
+    });
+
+    testWidgets('empty-state action navigates to add screen', (tester) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.text('Add task').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('New task'), findsOneWidget);
+    });
+
+    testWidgets('renders multiple records in deterministic order', (
+      tester,
+    ) async {
+      repository.seed(makeTodo('b', title: 'Second'));
+      repository.seed(makeTodo('a', title: 'First'));
+      await pumpApp(tester);
+
+      final titles = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data ?? '')
+          .where((s) => s.startsWith('First') || s.startsWith('Second'))
+          .toList();
+      expect(titles, ['First a', 'Second b']);
+    });
+
+    testWidgets('delete cancellation keeps the record', (tester) async {
+      repository.seed(makeTodo('d', title: 'Keep me'));
+      await pumpApp(tester);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Keep me d'), findsOneWidget);
+      expect((await repository.getById('d')), isNotNull);
+    });
+
+    testWidgets('failed deletion shows error snackbar and keeps record', (
+      tester,
+    ) async {
+      repository.seed(makeTodo('d', title: 'Fragile'));
+      await pumpApp(tester);
+
+      repository.deleteError = const StorageFailure('disk full');
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('disk full'), findsOneWidget);
+      expect(find.text('Fragile d'), findsOneWidget);
+      expect((await repository.getById('d')), isNotNull);
+    });
+
+    testWidgets('failed completion toggle shows error snackbar', (
+      tester,
+    ) async {
+      repository.seed(makeTodo('t', title: 'Toggle fail'));
+      await pumpApp(tester);
+
+      repository.updateError = const StorageFailure('write failed');
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      expect(find.text('write failed'), findsOneWidget);
+      expect((await repository.getById('t')).isCompleted, isFalse);
+    });
+
+    testWidgets('edit action navigates to the update screen', (tester) async {
+      repository.seed(makeTodo('e', title: 'Edit target'));
+      await pumpApp(tester);
+
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit task'), findsOneWidget);
+      expect(find.text('Save changes'), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsOneWidget);
+    });
+
+    testWidgets('tapping card body navigates to update screen', (tester) async {
+      repository.seed(makeTodo('e2', title: 'Body tap'));
+      await pumpApp(tester);
+
+      await tester.tap(find.text('Body tap e2'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit task'), findsOneWidget);
+    });
+
+    testWidgets('deleting the last record restores the empty state', (
+      tester,
+    ) async {
+      repository.seed(makeTodo('only', title: 'Last one'));
+      await pumpApp(tester);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('No tasks yet'), findsOneWidget);
+      expect(find.byType(TodoCard), findsNothing);
+    });
+
+    testWidgets('pending mutation disables that card only', (tester) async {
+      repository.seed(makeTodo('p1', title: 'Pending'));
+      repository.seed(makeTodo('p2', title: 'Free'));
+      final gated = _GatedUpdateRepository(repository);
+      Get.reset();
+      Get.put(GetTodos(gated));
+      Get.put(WatchTodos(gated));
+      Get.put(GetTodoById(gated));
+      Get.put(CreateTodo(gated));
+      Get.put(UpdateTodo(gated));
+      Get.put(DeleteTodo(gated));
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.lightTheme,
+          initialRoute: AppRoutes.todos,
+          getPages: AppPages.pages,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap the first card's checkbox to start a gated update.
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pump();
+
+      final checkboxes = tester.widgetList<Checkbox>(find.byType(Checkbox));
+      final pendingStates = checkboxes.map((c) => c.onChanged == null).toList();
+      expect(pendingStates, contains(true));
+      expect(pendingStates, contains(false));
+
+      gated.release();
+      await tester.pumpAndSettle();
     });
   });
 
@@ -168,6 +331,70 @@ void main() {
       expect((await repository.getAll()), isEmpty);
     });
 
+    testWidgets('shows live character counters', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('0/100'), findsOneWidget);
+      expect(find.text('0/500'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField).first, 'abc');
+      await tester.pump();
+      expect(find.text('3/100'), findsOneWidget);
+    });
+
+    testWidgets('counts emoji as single grapheme clusters', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).first, '🎉🎉');
+      await tester.pump();
+      expect(find.text('2/100'), findsOneWidget);
+    });
+
+    testWidgets('warns on over-limit title without persisting', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).first, 'x' * 101);
+      await tester.tap(find.text('Create task'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('100'), findsWidgets);
+      expect((await repository.getAll()), isEmpty);
+    });
+
+    testWidgets('failed submission preserves input and allows retry', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).first, 'Retry task');
+      repository.createError = const StorageFailure('write failed');
+      await tester.tap(find.text('Create task'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('write failed'), findsOneWidget);
+      expect(find.text('New task'), findsOneWidget); // still on form
+      expect(
+        tester
+            .widget<TextFormField>(find.byType(TextFormField).first)
+            .controller!
+            .text,
+        'Retry task',
+      );
+
+      repository.createError = null;
+      await tester.tap(find.text('Create task'));
+      await tester.pumpAndSettle();
+      expect((await repository.getAll()).single.title, 'Retry task');
+    });
+
     testWidgets('warns before discarding unsaved changes', (tester) async {
       await pumpApp(tester);
       await tester.tap(find.byType(FloatingActionButton));
@@ -183,6 +410,28 @@ void main() {
       await tester.tap(find.text('Discard'));
       await tester.pumpAndSettle();
       expect(find.text('New task'), findsNothing);
+    });
+
+    testWidgets('cancelling the discard dialog keeps the draft', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).first, 'Keep draft');
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard changes?'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      // Still on the form with the draft intact.
+      expect(find.text('New task'), findsOneWidget);
+      expect(find.text('Keep draft'), findsOneWidget);
+      expect((await repository.getAll()), isEmpty);
     });
 
     testWidgets('allows back navigation when form is clean', (tester) async {
@@ -248,15 +497,93 @@ void main() {
       expect(find.text('No tasks yet'), findsNothing);
       expect(find.text('Static u2'), findsOneWidget);
     });
+
+    testWidgets('toggles completion and clears description', (tester) async {
+      repository.seed(
+        makeTodo('u3', title: 'Editable').copyWith(description: 'old notes'),
+      );
+      await pumpApp(tester, initialRoute: AppRoutes.updateTodoPath('u3'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.enterText(find.byType(TextFormField).last, '   ');
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+
+      final saved = await repository.getById('u3');
+      expect(saved.isCompleted, isTrue);
+      expect(saved.description, isNull);
+      expect(saved.title, 'Editable u3');
+    });
+
+    testWidgets('failed update preserves input and allows retry', (
+      tester,
+    ) async {
+      repository.seed(makeTodo('u4', title: 'Before'));
+      await pumpApp(tester, initialRoute: AppRoutes.updateTodoPath('u4'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).first, 'After');
+      repository.updateError = const StorageFailure('update failed');
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('update failed'), findsOneWidget);
+      expect(find.text('Edit task'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(find.byType(TextFormField).first)
+            .controller!
+            .text,
+        'After',
+      );
+
+      repository.updateError = null;
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      expect((await repository.getById('u4')).title, 'After');
+    });
+
+    testWidgets('warns before discarding unsaved update changes', (
+      tester,
+    ) async {
+      repository.seed(makeTodo('u5', title: 'Dirty'));
+      await pumpApp(tester);
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit task'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField).first, 'Changed');
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discard changes?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit task'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dirty u5'), findsOneWidget);
+    });
   });
 
   group('Responsive and theme coverage', () {
     const sizes = [
       Size(320, 568),
+      Size(360, 640),
       Size(390, 844),
-      Size(600, 960),
+      Size(412, 915),
+      Size(599, 800), // last compact logical width
+      Size(600, 960), // first medium logical width
       Size(768, 1024),
+      Size(839, 1024), // last medium logical width
+      Size(840, 1024), // first expanded logical width
       Size(1024, 768),
+      Size(1280, 800),
     ];
 
     for (final size in sizes) {
@@ -278,6 +605,70 @@ void main() {
         );
       });
     }
+
+    testWidgets('list renders without overflow in phone landscape', (
+      tester,
+    ) async {
+      repository.seed(makeTodo('l', title: 'Landscape task'));
+      await pumpApp(tester, surfaceSize: const Size(568, 320));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Landscape task l'), findsOneWidget);
+    });
+
+    testWidgets('form renders at maximum text scale without overflow', (
+      tester,
+    ) async {
+      repository.seed(makeTodo('ts', title: 'Scaled task'));
+      await pumpApp(
+        tester,
+        initialRoute: AppRoutes.updateTodoPath('ts'),
+        surfaceSize: const Size(360, 640),
+        textScale: 2.0,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Save changes'), findsOneWidget);
+    });
+
+    testWidgets('system theme follows platform brightness', (tester) async {
+      repository.seed(makeTodo('sys', title: 'System theme task'));
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await pumpApp(tester, themeMode: ThemeMode.system);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('System theme task sys'), findsOneWidget);
+      final context = tester.element(find.byType(Scaffold).first);
+      expect(Theme.of(context).brightness, Brightness.dark);
+    });
+
+    testWidgets('form bottom padding grows with keyboard insets', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      final scroll = tester.widget<SingleChildScrollView>(
+        find.byType(SingleChildScrollView),
+      );
+      final closedPadding = (scroll.padding! as EdgeInsets).bottom;
+
+      // viewInsets are physical pixels; MediaQuery reports logical pixels.
+      final dpr = tester.view.devicePixelRatio;
+      tester.view.viewInsets = FakeViewPadding(bottom: 300 * dpr);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      final openScroll = tester.widget<SingleChildScrollView>(
+        find.byType(SingleChildScrollView),
+      );
+      final openPadding = (openScroll.padding! as EdgeInsets).bottom;
+      expect(openPadding, greaterThan(closedPadding));
+      expect(openPadding, closeTo(closedPadding + 300, 0.01));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('form renders without overflow on tablet landscape', (
       tester,
@@ -306,4 +697,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+/// Delegates to [InMemoryTodoRepository] but holds update calls until
+/// [release] is invoked, enabling pending-state widget assertions.
+class _GatedUpdateRepository extends InMemoryTodoRepository {
+  _GatedUpdateRepository(this._inner);
+
+  final InMemoryTodoRepository _inner;
+  final Completer<void> _gate = Completer<void>();
+
+  void release() => _gate.complete();
+
+  @override
+  Future<TodoEntity> update(TodoEntity todo) async {
+    await _gate.future;
+    return _inner.update(todo);
+  }
+
+  @override
+  Future<List<TodoEntity>> getAll() => _inner.getAll();
+
+  @override
+  Stream<List<TodoEntity>> watchAll() => _inner.watchAll();
+
+  @override
+  Future<TodoEntity> getById(String id) => _inner.getById(id);
+
+  @override
+  Future<TodoEntity> create(TodoEntity todo) => _inner.create(todo);
+
+  @override
+  Future<void> delete(String id) => _inner.delete(id);
 }
