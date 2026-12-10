@@ -12,6 +12,7 @@ class AppTextField extends StatelessWidget {
     this.maxLines = 1,
     this.maxLength,
     this.validator,
+    this.errorText,
     this.enabled = true,
     this.readOnly = false,
     this.textInputAction,
@@ -32,6 +33,7 @@ class AppTextField extends StatelessWidget {
   final int maxLines;
   final int? maxLength;
   final String? Function(String?)? validator;
+  final String? errorText;
   final bool enabled;
   final bool readOnly;
   final TextInputAction? textInputAction;
@@ -61,6 +63,7 @@ class AppTextField extends StatelessWidget {
         hintText: hint,
         prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
         suffixIcon: suffixIcon,
+        errorText: errorText,
         counterText: '',
       ),
     );

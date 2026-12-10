@@ -206,9 +206,9 @@ Navigation uses `Get.toNamed`/`Get.back`; no mutable Hive objects passed between
 
 ## 9. Reusable Components
 
-- **Global (`core/widgets/`):** `AppButton` (loading state), `AppTextField`, `AppLoadingIndicator`, `AppEmptyState`, `AppErrorState`, `AppConfirmationDialog`.
-- **Feature (`features/todo/presentation/widgets/`):** `TodoCard` (completion indicator + edit/delete), `TodoForm` (shared by add/update), `TodoCompletionToggle`.
-- **Screen-specific:** kept inside each view folder only when truly exclusive.
+- **Global (`core/widgets/`):** `AppButton` (loading/disabled states), `AppTextField` (optional `errorText`), `AppLoadingIndicator`, `AppEmptyState`, `AppErrorState` (retry), `showAppConfirmationDialog`, `showAppSnackBar`. Feature-independent.
+- **Feature (`features/todo/presentation/widgets/`):** `TodoCard` (accessible checkbox semantics, completed strikethrough + muted color — not color-only, edit/delete `IconButton`s with tooltips, per-item pending guard) and `TodoForm` (shared add/edit fields, live grapheme counters, completion toggle for update mode, field/submit error display, owns and disposes its `TextEditingController`s, syncs loaded record once per `original`).
+- **Screens (`views/`):** `TodoListView`, `AddTodoView`, `UpdateTodoView` — exactly three primary screens. Form views wrap content in `PopScope` for unsaved-change confirmation and constrain width to `AppSizes.formMaxWidth` on expanded layouts.
 
 ## 10. Error Handling
 

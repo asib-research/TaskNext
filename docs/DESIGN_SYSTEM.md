@@ -39,14 +39,21 @@ Global widgets in `lib/core/widgets/`:
 | Component | Purpose |
 |---|---|
 | `AppButton` | FilledButton with loading spinner + disabled state, optional icon, responsive width |
-| `AppTextField` | Labeled TextFormField with consistent decoration, validation, focus support |
+| `AppTextField` | Labeled TextFormField with consistent decoration, validation, optional `errorText`, focus support |
 | `AppLoadingIndicator` | Centered progress indicator with semantics label |
 | `AppEmptyState` | Icon + title + optional message/action |
 | `AppErrorState` | Error icon + message + optional retry |
 | `AppConfirmationDialog` | `showAppConfirmationDialog` → `Future<bool>`; destructive styling option |
 | `showAppSnackBar` | Themed floating snackbar helper (error variant supported) |
 
-Feature components (`TodoCard`, `TodoForm`, completion toggle) arrive in later phases.
+Feature components in `lib/features/todo/presentation/widgets/`:
+
+| Component | Purpose |
+|---|---|
+| `TodoCard` | Checkbox (checked semantics + spoken label), title/description with completed strikethrough + muted color, edit/delete icon buttons with tooltips, pending-state disabling |
+| `TodoForm` | Shared add/edit form: title + multiline description with live grapheme counters (`n/max`, error color over limit), optional completion `CheckboxListTile`, field and submit error text (live region), loading-aware submit `AppButton`; owns and disposes field controllers |
+
+Screens (`views/`): `TodoListView` (header, lazy `ListView` of `TodoCard`s keyed by id, FAB, empty/error/loading states), `AddTodoView`, `UpdateTodoView` (shared `TodoForm`, `PopScope` unsaved-change guard, form width capped at 560dp).
 
 ## 7. Responsive System
 
