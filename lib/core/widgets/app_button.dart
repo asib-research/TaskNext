@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import '../responsive/responsive_utils.dart';
 import '../theme/app_tokens.dart';
 
+enum AppButtonVariant { primary, secondary, destructive }
+
 class AppButton extends StatelessWidget {
   const AppButton({
     required this.label,
     required this.onPressed,
+    this.variant = AppButtonVariant.primary,
     this.isLoading = false,
     this.icon,
     this.expand = true,
@@ -15,13 +18,17 @@ class AppButton extends StatelessWidget {
 
   final String label;
   final VoidCallback? onPressed;
+  final AppButtonVariant variant;
   final bool isLoading;
   final IconData? icon;
   final bool expand;
 
   @override
   Widget build(BuildContext context) {
-    final child = isLoading
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final Widget child = isLoading
         ? const SizedBox(
             width: AppSizes.iconMd,
             height: AppSizes.iconMd,
@@ -38,10 +45,26 @@ class AppButton extends StatelessWidget {
             ],
           );
 
-    final button = FilledButton(
-      onPressed: isLoading ? null : onPressed,
-      child: child,
-    );
+    final VoidCallback? effectiveOnPressed = isLoading ? null : onPressed;
+
+    final Widget button = switch (variant) {
+      AppButtonVariant.primary => FilledButton(
+        onPressed: effectiveOnPressed,
+        child: child,
+      ),
+      AppButtonVariant.secondary => OutlinedButton(
+        onPressed: effectiveOnPressed,
+        child: child,
+      ),
+      AppButtonVariant.destructive => FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.error,
+          foregroundColor: colors.onError,
+        ),
+        onPressed: effectiveOnPressed,
+        child: child,
+      ),
+    };
 
     if (!expand) return button;
     return SizedBox(

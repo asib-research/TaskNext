@@ -160,5 +160,72 @@ void main() {
       await tester.pumpAndSettle();
       expect(result, isFalse);
     });
+
+    testWidgets('renders Cancel left of Delete in one horizontal Row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAppConfirmationDialog(
+                context,
+                title: 'Delete task?',
+                message: 'This task will be permanently deleted.',
+                confirmLabel: 'Delete',
+                isDestructive: true,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      final row = tester.widget<Row>(find.byType(Row).last);
+      expect(row.mainAxisAlignment, MainAxisAlignment.end);
+
+      final cancel = tester.getTopLeft(find.text('Cancel'));
+      final delete = tester.getTopLeft(find.text('Delete'));
+      // Same row: vertical centers align within button height tolerance.
+      expect((cancel.dy - delete.dy).abs(), lessThan(48));
+      expect(cancel.dx, lessThan(delete.dx));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('does not overflow at 320px with large text', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(() {
+        tester.view.reset();
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAppConfirmationDialog(
+                context,
+                title: 'Discard changes?',
+                message: 'You have unsaved changes that will be lost.',
+                confirmLabel: 'Discard',
+                isDestructive: true,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discard'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

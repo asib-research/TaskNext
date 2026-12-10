@@ -3,6 +3,7 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/errors/failures.dart';
@@ -32,6 +33,17 @@ class TodoFormViewModel extends GetxController {
   final String? _todoId;
 
   final Rx<TodoFormState> state = TodoFormState.initial().obs;
+
+  /// Field controllers owned by this route-scoped controller so all UI
+  /// remains stateless. Initialized empty; populated once when an existing
+  /// record loads in update mode.
+  final TextEditingController titleController = TextEditingController();
+  final TextEditingController descriptionController = TextEditingController();
+
+  /// Set when navigation may proceed despite unsaved changes (confirmed
+  /// discard or successful submit). Read by `UnsavedChangesGuard`.
+  final RxBool allowPop = false.obs;
+
   bool _disposed = false;
 
   bool get isUpdate => _todoId != null;
@@ -50,6 +62,9 @@ class TodoFormViewModel extends GetxController {
   @override
   void onClose() {
     _disposed = true;
+    titleController.dispose();
+    descriptionController.dispose();
+    allowPop.close();
     super.onClose();
   }
 
@@ -61,6 +76,10 @@ class TodoFormViewModel extends GetxController {
     try {
       final todo = await _getTodoById(id);
       if (_disposed) return;
+      // Populate the owned controllers once; users cannot have typed yet
+      // because the form only renders after this load completes.
+      titleController.text = todo.title;
+      descriptionController.text = todo.description ?? '';
       state.value = TodoFormState.initial().copyWith(
         status: TodoFormStatus.ready,
         title: todo.title,
