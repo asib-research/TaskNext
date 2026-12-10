@@ -17,15 +17,20 @@ import '../../features/todo/domain/usecases/watch_todos.dart';
 class InitialBinding extends Bindings {
   @override
   void dependencies() {
-    Get.lazyPut(() => TodoLocalDataSource(AppDatabase.todos));
+    // `fenix: true` keeps these app-scoped dependencies recreatable:
+    // GetX SmartManagement.full disposes non-permanent dependencies when
+    // a route pops, which would otherwise break later routes that still
+    // need the use-case graph (e.g. add -> back -> update).
+    Get.lazyPut(() => TodoLocalDataSource(AppDatabase.todos), fenix: true);
     Get.lazyPut<TodoRepository>(
       () => TodoRepositoryImpl(Get.find<TodoLocalDataSource>()),
+      fenix: true,
     );
-    Get.lazyPut(() => GetTodos(Get.find<TodoRepository>()));
-    Get.lazyPut(() => WatchTodos(Get.find<TodoRepository>()));
-    Get.lazyPut(() => GetTodoById(Get.find<TodoRepository>()));
-    Get.lazyPut(() => CreateTodo(Get.find<TodoRepository>()));
-    Get.lazyPut(() => UpdateTodo(Get.find<TodoRepository>()));
-    Get.lazyPut(() => DeleteTodo(Get.find<TodoRepository>()));
+    Get.lazyPut(() => GetTodos(Get.find<TodoRepository>()), fenix: true);
+    Get.lazyPut(() => WatchTodos(Get.find<TodoRepository>()), fenix: true);
+    Get.lazyPut(() => GetTodoById(Get.find<TodoRepository>()), fenix: true);
+    Get.lazyPut(() => CreateTodo(Get.find<TodoRepository>()), fenix: true);
+    Get.lazyPut(() => UpdateTodo(Get.find<TodoRepository>()), fenix: true);
+    Get.lazyPut(() => DeleteTodo(Get.find<TodoRepository>()), fenix: true);
   }
 }
