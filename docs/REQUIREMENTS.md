@@ -154,7 +154,7 @@ Deletion uses a confirmation dialog (not a screen). Dialogs, snackbars, and nati
 - No permissions beyond platform defaults.
 - No analytics, tracking, ads, or network calls.
 - Todo content never leaves the device.
-- Platform auto-backup behavior to be reviewed and disclosed in store materials (Phase 16).
+- Platform auto-backup behavior **resolved (Phases 10+13)**: `allowBackup="false"` + `dataExtractionRules` exclude all app data from cloud backup and device-to-device transfer (TD-15/TD-17); Play Data Safety disclosure still pending in Phase 16.
 
 ## 12. Testing, Documentation, Release Requirements
 

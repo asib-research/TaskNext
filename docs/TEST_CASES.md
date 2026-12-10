@@ -102,7 +102,7 @@ Requirement IDs refer to `docs/REQUIREMENTS.md` FR-001..FR-004 and NFRs.
 | --- | --- | --- | --- | --- |
 | M-01 | FR-001..004 | Full CRUD on TECNO KF8 (Android 11) via adb | A-device | Phase 09/10 runs, `docs/screenshots/` |
 | M-02 | §9 | Persistence across **process restart** (force-stop → relaunch) | A-device | Phase 10 verification |
-| M-03 | §10 | Tablet runtime on `tablet_api36` emulator (2560×1600) | A-device | `tablet_list.png`, `tablet_populated.png` |
+| M-03 | §10 | Tablet runtime on `tablet_api36` emulator (2560×1600) | A-device | `docs/screenshots/tablet/light/list_populated.png`, `add_task.png`, `update_task.png` |
 | M-04 | §10 | Light/dark theme, portrait/landscape on device | A-device | Phase 09/10 runs |
 | IT-01 | §12 | `integration_test/` on-device suite | A-device | `app_test.dart` — TECNO KF8 + tablet_api36 (Phase 12) |
 | IT-02 | FR-001..004 | E2E: full CRUD, no-op `updatedAt`, per-record isolation, rapid double-submit, route-controller disposal, discard-cancel, Hive close/reopen | A | `app_test.dart` |

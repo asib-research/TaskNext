@@ -32,7 +32,7 @@ A single Android application (iOS-compatible source) built with:
 - **Flutter 3.50.2 / Dart 3.14.2** (stable channel, verified in Phase 01).
 - **Feature-First Clean Architecture with MVVM** — presentation depends on domain; data depends on domain; the composition root wires everything.
 - **GetX** for state management, dependency injection, routing, and bindings.
-- **Hive** for local, offline persistence with generated type adapters.
+- **Hive CE** for local, offline persistence with generated type adapters (community-maintained Hive v2 continuation — see TD-01).
 - **Material Design 3** with centralized light/dark/system theming.
 - Three screens: todo list, add todo, update todo.
 

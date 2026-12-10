@@ -111,7 +111,7 @@ graph TD
     K --> VM3[TodoFormViewModel - update mode]
 ```
 
-- **InitialBinding** registers app-scoped dependencies once via `Get.lazyPut` (created on first `Get.find`): `TodoLocalDataSource` (wrapping the `AppDatabase.todos` box opened during bootstrap), `TodoRepository` → `TodoRepositoryImpl`, and the six use cases (`GetTodos`, `WatchTodos`, `GetTodoById`, `CreateTodo`, `UpdateTodo`, `DeleteTodo`). The data-source → repository → use-case chain resolves in dependency order on first use.
+- **InitialBinding** registers app-scoped dependencies via `Get.lazyPut(..., fenix: true)`: `TodoLocalDataSource` (wrapping the `AppDatabase.todos` box opened during bootstrap), `TodoRepository` → `TodoRepositoryImpl`, and the six use cases (`GetTodos`, `WatchTodos`, `GetTodoById`, `CreateTodo`, `UpdateTodo`, `DeleteTodo`). `fenix: true` is required: GetX `SmartManagement.full` disposes non-permanent dependencies when a route pops, which would otherwise break later routes that still need the use-case graph (e.g. add → back → update). The data-source → repository → use-case chain resolves lazily on first `Get.find`.
 - **Route Bindings** (`TodoListBinding`, `TodoFormBinding`) register screen-scoped ViewModels with `Get.put`, so each route gets a fresh controller and state cannot leak between Add and Update.
 - ViewModels receive dependencies via constructor injection; `Get.find` is used only inside bindings.
 - `onClose()` disposes controllers, text controllers, focus nodes, and workers.
@@ -131,11 +131,9 @@ lib/
 │   ├── database/                 # Hive init + adapter registration
 │   ├── errors/                   # Failure types, exception mapping
 │   ├── extensions/               # e.g. DateTime display formatting
-│   ├── helpers/                  # small shared helpers (id gen if not via uuid pkg)
 │   ├── responsive/               # breakpoints, screen-class utils, ResponsiveContainer
-│   ├── services/                 # app-scoped services if justified
 │   ├── theme/                    # AppTheme: light/dark/system, tokens, component themes
-│   ├── utils/                    # Result/Either-style helpers if needed
+│   ├── utils/                    # logDiagnostic and small shared helpers
 │   ├── validators/               # shared input validators
 │   └── widgets/                  # AppButton, AppTextField, AppLoadingIndicator,
 │                                 # AppEmptyState, AppErrorState, AppConfirmationDialog
@@ -194,6 +192,7 @@ Timestamps persist as UTC epoch milliseconds for adapter simplicity and timezone
 - **State:** immutable snapshots — `TodoListState` (`initial`/`loading`/`ready`/`error`, `todos`, `errorMessage`, `pendingIds`, `operationErrorMessage`) and `TodoFormState` (`initial`/`loading`/`ready`/`submitting`/`success`/`failure`, field values, `original`, per-field errors, `submitErrorMessage`, `isDirty`). Held in `Rx<>` fields; `Obx` scopes rebuilds narrowly.
 - `TodoListViewModel` (`GetxController`): subscribes once to `WatchTodos` in `onInit` (single authoritative stream), performs an initial `GetTodos` read that is discarded if the stream already delivered newer data, exposes `toggleCompletion`/`deleteTodo` returning `Future<bool>` with per-id `pendingIds` guards, `retry()` for recovery, and cancels the subscription in `onClose`.
 - `TodoFormViewModel` (`GetxController`): shared by Add and Update via isolated route-scoped instances (`todoId == null` → add mode). Loads the existing todo via `GetTodoById` in update mode, owns the `TextEditingController`s and `allowPop` flag (all UI is stateless), populates fields, detects dirty state, validates through `validateTodoFields`, prevents duplicate submits via `isSubmitting`, and returns typed `bool` outcomes with failure details in state. No `BuildContext` or widget types retained.
+- **Stale-form safety (TD-16):** on update submit, the ViewModel diffs each field against the `original` snapshot loaded at open time and forwards only intentionally changed fields to `UpdateTodo` (`todoFieldUnset` sentinel for untouched description). Untouched fields always reflect the newest persisted state, so a stale form cannot silently overwrite concurrent changes (e.g. a list completion toggle); same-field conflicts resolve last-write-wins.
 - **Strict stateless policy (Phase 10):** zero project-owned `StatefulWidget`/`State<T>`/`setState`/`StatefulBuilder`. All mutable UI resources (text controllers, focus, pop-allowance, workers) live in GetX controllers and are disposed in `onClose`. `UnsavedChangesGuard` (feature widget) centralizes the `PopScope` dirty-check + discard dialog for both form routes; `closeFormRoute` defers `Get.back` one frame so `canPop` observes the rebuilt flag. Enforced by `test/architecture/stateless_architecture_test.dart`.
 - Routes:
 
@@ -243,8 +242,8 @@ GetX registrations are isolated per test via fresh `GetMaterialApp` instances an
 
 ## 14. Offline Privacy and Platform Backup
 
-- Zero network usage; no permissions beyond defaults.
-- Android `allowBackup`/`fullBackupContent` reviewed in Phase 16; disclosed in Play Data Safety. Todo data may be included in platform backup — documented, not encrypted (no false encryption claims).
+- Zero network usage; release manifest declares no permissions.
+- Android backup fully excluded: `android:allowBackup="false"` plus `android:dataExtractionRules` excluding all app-private domains from cloud backup and Android 12+ device-to-device transfer (TD-17, verified in merged manifests). Storage is **not encrypted at rest** — residual risk documented in TD-18/DATABASE.md §6. iOS backup inclusion remains an open item pending macOS verification.
 
 ## 15. Reproducibility
 

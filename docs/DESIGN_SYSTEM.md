@@ -13,7 +13,7 @@ Minimal, professional productivity aesthetic: clear hierarchy, generous whitespa
 
 Themes are built from `ColorScheme.fromSeed` (seed `#4F46E5`, indigo) with `useMaterial3: true`. Component themes centralize AppBar, Card, Filled/Outlined/Text buttons, InputDecoration, Dialog, SnackBar, FAB, Divider, ListTile, and Checkbox styling. Screens must consume `Theme.of(context)` — no hardcoded colors or duplicated values.
 
-**Material library note:** Flutter 3.50.2 deprecates `package:flutter/material.dart` in favour of `package:material_ui/material_ui.dart`, but the two are incompatible type systems and GetX's `GetMaterialApp` only accepts the in-SDK material types. The project therefore standardizes on `package:flutter/material.dart` (see TD-13). `deprecated_member_use` is silenced project-wide in `analysis_options.yaml` with a documented rationale.
+**Material library note:** Flutter 3.50.2 deprecates `package:flutter/material.dart` in favour of `package:material_ui/material_ui.dart`, but the two are incompatible type systems and GetX's `GetMaterialApp` only accepts the in-SDK material types. The project therefore standardizes on `package:flutter/material.dart` (see TD-10). `deprecated_member_use` is silenced project-wide in `analysis_options.yaml` with a documented rationale; scope verified in Phase 13 (TD-19).
 
 ## 3. Color
 
@@ -84,4 +84,4 @@ Forms cap at 560dp; lists cap at 840dp on expanded screens. Decisions use `Media
 - `const` constructors used throughout widgets.
 - Reactive rebuilds will be scoped via narrow `Obx` in feature phases.
 - No animation packages; durations centralized.
-- Targets (to be measured in Phase 13): 60fps scrolling on mid-range devices, <16ms build for list items, cold start < 2s on TECNO KF8. No claims until profiled.
+- Phase 13 profile-mode measurements on TECNO KF8 (90 Hz, 200-record list): cold start ≈1.0 s, resume ≈116 ms, ≈0.76 cores during continuous fling scrolling, ≈131 MB PSS. Frame-time percentiles remain unmeasured (tooling limitation — see TESTING.md §8).
