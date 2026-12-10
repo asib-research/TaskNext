@@ -104,5 +104,4 @@ Contact: asib.research@gmail.com
 ## 7. Signing & Submission Notes
 
 - Upload `app-release.aab` (signed with the upload key; Google Play App Signing will re-sign with Google's managed key — enroll during first upload).
-- Upload key certificate SHA-256: `1d831d5f75ebd3238086ab5250e824aea9e06f01bc20fdc81471b6f739611e41` — record this fingerprint; it identifies the upload key for reset requests.
 - Never lose `android/app/upload-keystore.jks` + `android/key.properties` (both git-ignored). Store an offline backup.

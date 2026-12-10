@@ -11,7 +11,7 @@ This document records the **current verified build state** and what remains befo
 | Release APK | `flutter build apk --release` | Builds (47.7 MB) — **signed with production upload key** |
 | Release AAB | `flutter build appbundle --release` | Builds (47.5 MB) — signed with production upload key |
 
-Release identity (verified via aapt2/apksigner): package `com.asibresearch.tasknext`, versionCode 1, versionName 1.0.0, targetSdk 36, compileSdk 36, minSdk 24, label `TaskNext`, ABIs arm64-v8a/armeabi-v7a/x86_64, V2 signature (upload key, cert SHA-256 `1d831d5f…611e41`).
+Release identity (verified via aapt2/apksigner): package `com.asibresearch.tasknext`, versionCode 1, versionName 1.0.0, targetSdk 36, compileSdk 36, minSdk 24, label `TaskNext`, ABIs arm64-v8a/armeabi-v7a/x86_64, V2 signature (upload key).
 
 Release-mode device verification (Phase 16, signed APK on TECNO KF8 + tablet_api36): create/update/delete CRUD via real UI interaction, task persistence across `am force-stop` + relaunch, delete-confirmation dialog, light/dark themes (system night-mode, screenshot brightness-verified on emulator), portrait/landscape rotation. Play listing metadata: `docs/PLAY_LISTING.md`.
 
