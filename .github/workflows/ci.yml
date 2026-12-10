@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Analyze, test & coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.50.2
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Verify toolchain
+        run: |
+          flutter --version
+          dart --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify generated code is up to date
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Unit and widget tests with coverage
+        run: flutter test --coverage
+
+      - name: Coverage summary
+        run: |
+          awk '
+            /^SF:/ { file=$0; sub(/^SF:/,"",file); gen=(file ~ /\.g\.dart$/) ? 1 : 0; rlf=0; rlh=0 }
+            /^LF:/ { split($0,a,":"); rlf+=a[2] }
+            /^LH:/ { split($0,a,":"); rlh+=a[2] }
+            /^end_of_record/ {
+              if (gen) { raw_lf+=rlf; raw_lh+=rlh } else { adj_lf+=rlf; adj_lh+=rlh }
+              rlf=rlh=0
+            }
+            END {
+              printf "Raw coverage:            %d/%d (%.1f%%)\n", raw_lh, raw_lf, 100*raw_lh/raw_lf
+              printf "Non-generated coverage:  %d/%d (%.1f%%)\n", adj_lh, adj_lf, 100*adj_lh/adj_lf
+            }' coverage/lcov.info | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          if-no-files-found: warn
