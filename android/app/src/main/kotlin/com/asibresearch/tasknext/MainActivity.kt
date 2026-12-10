@@ -1,4 +1,4 @@
-package com.example.task_next
+package com.asibresearch.tasknext
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -43,8 +43,8 @@ Use PowerShell/CMD on Windows — Git Bash breaks the FVM wrapper.
 
 Carried forward deliberately — see also README "Known Limitations":
 
-- **Phase 15:** remote `origin` configured (`github.com/asib-research/TaskNext`); CI workflow defined locally (`.github/workflows/ci.yml`) — hosted run status tracked in TESTING.md §9.
-- **Phase 16:** final application IDs, production signing, AAB, Play listing/Data Safety, dependency advisory recheck.
+- **Phase 15:** remote `origin` configured (`github.com/asib-research/TaskNext`); CI workflow defined locally (`.github/workflows/ci.yml`). Remote repo was recreated empty after an earlier verified-green hosted run — re-push and hosted CI re-verification deferred to Phase 17; prior run is historical evidence only (TESTING.md §9).
+- **Phase 16:** Android release prepared — `com.asibresearch.tasknext`, upload-key signing (git-ignored), signed APK+AAB verified, Play listing content in `docs/PLAY_LISTING.md`. Play Console submission is an owner action.
 - **Phase 17:** final cleanup and handover verification.
 - iOS never built/run (needs macOS); iOS backup exclusion undecided.
 - Hive unencrypted at rest (TD-18); Android backup/D2D excluded but not transfer-tested.

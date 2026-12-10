@@ -195,11 +195,11 @@ Details: [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) (TD-15, TD-1
 ```powershell
 flutter build apk --debug     # debug APK
 flutter build apk --profile   # profile APK (for measurement)
-flutter build apk --release   # release APK — currently debug-signed (see below)
-flutter build appbundle --release   # AAB for Play (Phase 16)
+flutter build apk --release   # release APK — signed with the upload key
+flutter build appbundle --release   # signed AAB for Google Play
 ```
 
-The release build currently uses the **debug signing config** — production signing is pending (Phase 16). Application ID `com.example.task_next` is a placeholder pending approval.
+Release identity: `com.asibresearch.tasknext`, versionName 1.0.0, targetSdk 36, signed with a dedicated upload key (`android/app/upload-keystore.jks` + `android/key.properties`, both git-ignored — back them up offline). Play listing prep: `docs/PLAY_LISTING.md`; release status: `docs/DEPLOYMENT.md`.
 
 ## Supported Platforms & Verification Status
 
@@ -231,10 +231,14 @@ The release build currently uses the **debug signing config** — production sig
 - Frame-time percentiles, Dart heap/GC, and energy unmeasured.
 - TalkBack bound and semantics verified; spoken output not audited.
 - Hive storage unencrypted at rest (accepted risk, TD-18).
-- `com.example` application identifiers pending approval; debug-signed release.
+- Android release signed with upload key but not yet store-verified; Play submission pending.
 - Android 12+ backup exclusion is configuration-verified, not transfer-tested.
 - Dependency security advisories not machine-checked (recheck in Phase 16).
 
+## License
+
+TaskNext is licensed under the [MIT License](LICENSE). Third-party dependencies retain their own licenses (see `pubspec.lock`).
+
 ## Development Environment
 
-Developed with Devin (AI pair-programmer) in the Devin IDE on Windows 11, using the FVM-pinned Flutter SDK. All commands, tests, and device verifications were executed and recorded in the phase documentation. This project was produced as a technical assessment; no license file is distributed.
+Developed with Devin (AI pair-programmer) in the Devin IDE on Windows 11, using the FVM-pinned Flutter SDK. All commands, tests, and device verifications were executed and recorded in the phase documentation.

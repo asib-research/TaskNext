@@ -58,7 +58,7 @@ flutter emulators        # list available AVDs
 flutter emulators --launch tablet_api36
 ```
 
-For `adb` access to app-private files on debuggable builds: `adb shell run-as com.example.task_next ...` (used for test-data injection during verification only).
+For `adb` access to app-private files on debuggable builds: `adb shell run-as com.asibresearch.tasknext ...` (used for test-data injection during verification only).
 
 ## 6. Run the App
 
@@ -83,9 +83,9 @@ See [TESTING.md](TESTING.md) for the full suite description and [TEST_CASES.md](
 
 ## 8. Android Build Notes
 
-- `applicationId`/`namespace`: `com.example.task_next` (placeholder pending approval — Phase 16).
-- `minSdk`/`targetSdk`/`compileSdk` come from `flutter.*Version` (API 21 / 36 / 36 on this SDK).
-- Release builds currently sign with the **debug** key — production signing is Phase 16 work. Do not distribute the release APK as-is.
+- `applicationId`/`namespace`: `com.asibresearch.tasknext`.
+- `minSdk`/`targetSdk`/`compileSdk` come from `flutter.*Version` (API 24 / 36 / 36 on this SDK).
+- Release builds sign with the upload key via `android/key.properties` (git-ignored); without that file the release build fails rather than falling back to debug signing.
 - `key.properties` and `*.keystore` are git-ignored; never commit credentials.
 
 ## 9. Troubleshooting (verified issues)
