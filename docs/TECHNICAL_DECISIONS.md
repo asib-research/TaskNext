@@ -1,0 +1,97 @@
+# TaskNext — Technical Decisions
+
+Decisions are recorded as: context → decision → alternatives → rationale → trade-offs.
+
+## TD-01 — Persistence engine: Hive CE instead of `package:hive`
+
+- **Context:** Mandatory spec requires Hive + TypeAdapters. Verified against pub.dev (Phase 03): `hive` latest stable is 2.2.3 with SDK constraint `>=2.12.0 <3.0.0` — incompatible with Dart 3.14.2. Only `4.0.0-dev.2` (Aug 2023 dev prerelease) allows Dart 3.x. `hive_flutter` stable (1.1.0) and `hive_generator` (2.0.1, depends on `hive ^2.0.4`) are likewise Dart 2-only.
+- **Decision:** Use **Hive CE** (`hive_ce` 2.24.0 + `hive_ce_flutter` 2.3.4 + `hive_ce_generator` 1.12.1) — the community-maintained continuation of Hive v2 with the same box/adapter API and Dart `^3.4.0` support.
+- **Alternatives:** `hive 4.0.0-dev.2` (stale 2023 prerelease — rejected); manual `TypeAdapter` classes with an unsupported engine (rejected); Drift/SQLite/Isar (excluded by spec).
+- **Rationale:** Only maintained, Dart-3-compatible realization of the mandated Hive technology.
+- **Trade-offs:** Package name differs from `package:hive`; community rather than original-author stewardship. Mitigated by identical API surface and active maintenance.
+- **Approval flag:** deviation from literal `package:hive` naming — requires sign-off (see Phase 03 report).
+
+## TD-02 — GetX version 4.7.3
+
+- **Context:** GetX mandatory. pub.dev: `get` 4.7.3 requires Dart `>=2.15.0 <4.0.0`, Flutter `>=3.13.0` — compatible with Dart 3.14.2 / Flutter 3.50.2. Published 2025-11-24 (>7 days old).
+- **Decision:** `get: ^4.7.3`.
+- **Alternatives:** none — mandated.
+- **Trade-offs:** GetX is a broad framework; scope limited to state/DI/routing/bindings usage only.
+
+## TD-03 — Route-scoped form ViewModel shared by Add and Update
+
+- **Context:** Two form screens share fields and validation; spec suggests `TodoListViewModel` + `TodoFormViewModel` and permits shared form VM when lifecycle justifies.
+- **Decision:** One `TodoFormViewModel` with an `isEditing` mode and route-scoped instances via separate `Bindings` per route (`/todos/add`, `/todos/update/:id`).
+- **Alternatives:** two separate form VMs (more duplication); one global VM (state leakage — rejected).
+- **Rationale:** DRY without leakage; each route gets a fresh controller via `Get.put` in its binding.
+- **Trade-offs:** mode branching inside the VM; contained by a single `submit()` dispatch.
+
+## TD-04 — UTC timestamps persisted as epoch milliseconds
+
+- **Context:** Timestamps must be deterministic, timezone-safe, and adapter-friendly.
+- **Decision:** Store `createdAt`/`updatedAt` as UTC epoch-millis `int` fields; expose UTC `DateTime` on the entity; format to local time in the UI layer.
+- **Alternatives:** store ISO-8601 strings (larger, parsing cost); store local time (timezone bugs — rejected).
+- **Rationale:** integer fields are trivially serializable in Hive adapters and immune to DST/local-time issues.
+
+## TD-05 — Deterministic sort: `createdAt` desc, `id` asc
+
+- **Context:** FR-002 requires deterministic ordering.
+- **Decision:** Sort in the repository/data-source boundary by `createdAt` descending with `id` ascending tiebreak.
+- **Alternatives:** insertion order (not deterministic across edits); alphabetical (less useful).
+- **Trade-offs:** newest-first may surprise users expecting oldest-first; acceptable and documented.
+
+## TD-06 — Typed failures over exceptions for domain errors
+
+- **Context:** Missing records, validation errors, and storage failures must reach the UI predictably.
+- **Decision:** `Failure` sealed-ish types (`ValidationFailure`, `NotFoundFailure`, `StorageFailure`) returned/thrown at layer boundaries and mapped in the data source.
+- **Alternatives:** raw exceptions (leaks implementation details); `dartz` Either (extra dependency — rejected, YAGNI).
+- **Trade-offs:** slightly more types; better testability and UI mapping.
+
+## TD-07 — Completion toggle on both list and update screen
+
+- **Context:** FR-003 includes completion-status modification.
+- **Decision:** `TodoCompletionToggle`/checkbox on `TodoCard` (list) plus a control in `TodoForm` (update); both route through `ToggleTodoStatus`/`UpdateTodo` use cases.
+- **Rationale:** matches approved business rule; single use-case path keeps behavior consistent.
+
+## TD-08 — `hive_ce_flutter` 2.3.4 (not latest)
+
+- **Context:** Latest `hive_ce_flutter` (2.4.0+) requires Flutter ≥3.44 and pulls a transitive `material_ui` dependency (also `native_toolchain_c`/`code_assets` in 2.6.x).
+- **Decision:** Pin `hive_ce_flutter: ^2.3.4` (2026-01-09) — clean deps (`hive_ce`, `path_provider`, `path`), sdk `^3.4.0`, Flutter `>=3.27.0`.
+- **Rationale:** provides `Hive.initFlutter()` without dragging unrelated UI/native dependencies; satisfies "Hive Flutter integration."
+- **Trade-offs:** older minor line; API surface used (`initFlutter`, box open/close) is stable across versions.
+
+## TD-09 — UUID package for identifiers
+
+- **Context:** FR-001 requires unique IDs.
+- **Decision:** `uuid: ^4.6.0` (v4 random UUIDs). v4.7.0 published 2026-12-09 (<7 days) — skipped per dependency-age policy.
+- **Alternatives:** timestamp+random custom IDs (more code, weaker uniqueness); `uuid` is standard.
+
+## TD-10 — Material UI via `package:material_ui/material_ui.dart`
+
+- **Context:** In Flutter 3.50.2, `package:flutter/material.dart` is **deprecated** — the analyzer directs consumers to `package:material_ui/material_ui.dart` (deprecated after v3.47.0-0.0.pre). The official Material 3 library is now distributed as the `material_ui` package.
+- **Decision:** Depend on `material_ui: ^1.13.0` (resolved 1.13.0) and import `package:material_ui/material_ui.dart` for all Material widgets. `cupertino_icons` removed as unnecessary.
+- **Correction note:** Phase 03 initially classified `material_ui` as a nonstandard dependency and planned its removal; Phase 04 verification proved it is the official Material entry point on this SDK. All code and docs use `material_ui` imports.
+- **Rationale:** avoids deprecated API usage; keeps analyzer clean.
+- **Trade-offs:** one additional direct dependency vs. the deprecated in-SDK import — required by the SDK itself.
+
+## TD-11 — Testing stack: flutter_test + integration_test + mocktail + build_runner/hive_ce_generator
+
+- **Context:** Spec requires unit, DB, repository, VM, widget, integration tests and coverage.
+- **Decision:** `flutter_test`/`integration_test` (SDK), `mocktail: ^1.0.5` for fakes, `build_runner: ^2.17.1` + `hive_ce_generator: ^1.12.1` for adapters. Coverage via `flutter test --coverage` (lcov.info).
+- **Alternatives:** mockito (codegen-heavy — rejected), very_good_analysis (unnecessary — flutter_lints suffices).
+
+## TD-12 — FVM-pinned SDK, committed lockfile
+
+- **Context:** Mandatory SDK Flutter 3.50.2 / Dart 3.14.2.
+- **Decision:** Use the existing FVM installation (`D:\FlutterDevelopment\fvm\versions\3.50.2`); commit `pubspec.lock`; pin the same version in CI (`subosito/flutter-action` with `flutter-version: 3.50.2`).
+- **Trade-offs:** contributors must use FVM or an equivalent 3.50.2 install — documented in INSTALLATION.md.
+
+## Resolved Versions (Phase 04 verification)
+
+`pubspec.lock` preserves: get 4.7.3, material_ui 1.13.0, hive_ce 2.24.0 (exact pin), hive_ce_flutter 2.3.4 (exact pin), uuid 4.6.0 (exact pin), hive_ce_generator 1.12.1 (exact pin), build_runner 2.17.1, mocktail 1.0.5, flutter_lints 6.0.0. Exact pins on the Hive CE family and uuid prevent resolution to same-day releases; `material_ui` is no longer transitive — it is a direct dependency (TD-10). `flutter pub deps` confirms no `native_toolchain_c`/`code_assets`/`hooks` in the app dependency path beyond Flutter SDK test-tooling transitives.
+
+## Open Approval Items
+
+1. **TD-01** — confirm Hive CE (`hive_ce`) satisfies the "Hive" mandate.
+2. **Application ID** — `com.example.task_next` placeholder needs an approved final ID before Phase 16.
+3. Sort order and length limits — adopted from Phase 02 proposals; flag only if evaluators object.
