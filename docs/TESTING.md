@@ -190,12 +190,12 @@ review found no known issues; re-check before release (Phase 16).
 .github/workflows/ci.yml runs on push/PR to `main` and manual dispatch, on `ubuntu-latest` with least-privilege `contents: read` permissions and per-ref concurrency cancellation. It pins Flutter **3.50.2** via `subosito/flutter-action` and executes the same gates verified locally:
 
 1. `flutter pub get` (lockfile-resolved)
-2. `dart run build_runner build --delete-conflicting-outputs` + `git diff --exit-code` — generated-code drift gate
+2. `dart run build_runner build --delete-conflicting-outputs` + `git diff --exit-code` â€” generated-code drift gate
 3. `dart format --output=none --set-exit-if-changed lib test integration_test`
 4. `flutter analyze`
 5. `flutter test --coverage`
 6. LCOV raw/non-generated summary printed to the job summary; `coverage/lcov.info` uploaded as an artifact
 
-Coverage methodology is unchanged (see `§6`): raw total includes `*.g.dart`; the adjusted total excludes it; target remains `>=95%` non-generated line coverage. On-device integration tests remain manual/local verifications (Phase 12 evidence) — no emulator job is configured.
+Coverage methodology is unchanged (see `Â§6`): raw total includes `*.g.dart`; the adjusted total excludes it; target remains `>=95%` non-generated line coverage. On-device integration tests remain manual/local verifications (Phase 12 evidence) â€” no emulator job is configured.
 
-**Hosted execution status:** workflow is configured and pushed; first hosted run result is recorded in the repository Actions tab — local reproduction of every CI command is listed in `§5`.
+**Hosted execution status:** workflow is configured and pushed; first hosted run result is recorded in the repository Actions tab â€” local reproduction of every CI command is listed in `Â§5`.

@@ -11,7 +11,7 @@ Audience: engineers taking over this repository. Read [README.md](../README.md) 
 | Coverage | 98.9% non-generated line coverage (787/796); 97.9% raw |
 | Builds | debug/profile/release APKs build; release is debug-signed |
 | Docs | Complete set in `docs/`; README rewritten in Phase 14 |
-| Git | `main`, conventional commits, no remote configured yet |
+| Git | `main`, conventional commits, `origin` → `https://github.com/asib-research/TaskNext.git` |
 
 ## 2. Architecture in One Paragraph
 
@@ -43,7 +43,7 @@ Use PowerShell/CMD on Windows — Git Bash breaks the FVM wrapper.
 
 Carried forward deliberately — see also README "Known Limitations":
 
-- **Phase 15:** repository pushed to `github.com/asib-research/TaskNext`; CI workflow configured (`.github/workflows/ci.yml`) — hosted run status tracked in TESTING.md §9.
+- **Phase 15:** remote `origin` configured (`github.com/asib-research/TaskNext`); CI workflow defined locally (`.github/workflows/ci.yml`) — hosted run status tracked in TESTING.md §9.
 - **Phase 16:** final application IDs, production signing, AAB, Play listing/Data Safety, dependency advisory recheck.
 - **Phase 17:** final cleanup and handover verification.
 - iOS never built/run (needs macOS); iOS backup exclusion undecided.

@@ -59,7 +59,8 @@ jobs:
             /^LF:/ { split($0,a,":"); rlf+=a[2] }
             /^LH:/ { split($0,a,":"); rlh+=a[2] }
             /^end_of_record/ {
-              if (gen) { raw_lf+=rlf; raw_lh+=rlh } else { adj_lf+=rlf; adj_lh+=rlh }
+              raw_lf+=rlf; raw_lh+=rlh
+              if (!gen) { adj_lf+=rlf; adj_lh+=rlh }
               rlf=rlh=0
             }
             END {
