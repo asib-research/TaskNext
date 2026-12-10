@@ -194,8 +194,8 @@ review found no known issues; re-check before release (Phase 16).
 3. `dart format --output=none --set-exit-if-changed lib test integration_test`
 4. `flutter analyze`
 5. `flutter test --coverage`
-6. LCOV raw/non-generated summary printed to the job summary; `coverage/lcov.info` uploaded as an artifact
+6. LCOV raw/non-generated summary printed to the job summary with a hard gate: non-generated coverage must be ≥95% or the job fails; `coverage/lcov.info` uploaded as an artifact
 
 Coverage methodology is unchanged (see `§6`): raw total includes `*.g.dart`; the adjusted total excludes it; target remains `>=95%` non-generated line coverage. On-device integration tests remain manual/local verifications (Phase 12 evidence) — no emulator job is configured.
 
-**Hosted execution status:** workflow is configured and pushed; first hosted run result is recorded in the repository Actions tab — local reproduction of every CI command is listed in `§5`.
+**Hosted execution status:** an earlier hosted run on this workflow completed successfully (all gates green, ~2 min, coverage artifact uploaded) — that run applied to a repository instance that was subsequently recreated empty. The remote currently awaits a fresh owner push; treat prior hosted results as historical evidence only. Every CI command above is reproduced and verified locally (Phase 17: 233/233 tests, 98.9% non-generated coverage).
