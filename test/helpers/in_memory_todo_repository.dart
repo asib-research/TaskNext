@@ -4,7 +4,7 @@ import 'package:task_next/core/errors/failures.dart';
 import 'package:task_next/features/todo/domain/entities/todo_entity.dart';
 import 'package:task_next/features/todo/domain/repositories/todo_repository.dart';
 
-class FakeTodoRepository implements TodoRepository {
+class InMemoryTodoRepository implements TodoRepository {
   final Map<String, TodoEntity> _todos = {};
   final _controller = StreamController<List<TodoEntity>>.broadcast();
   int updateCallCount = 0;

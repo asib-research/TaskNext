@@ -15,3 +15,7 @@ final class NotFoundFailure extends Failure {
 final class StorageFailure extends Failure {
   const StorageFailure(super.message);
 }
+
+final class ConflictFailure extends Failure {
+  const ConflictFailure(super.message);
+}

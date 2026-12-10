@@ -174,10 +174,11 @@ No barrel files; no empty directories. Files are created only when they carry a 
 
 | Item | Value |
 |---|---|
-| Engine | Hive CE (`hive_ce` 2.24.x) — Dart 3 compatible continuation of Hive |
-| Flutter integration | `hive_ce_flutter` (Hive.initFlutter) |
-| Box name | `todos` |
-| Adapter | `TodoModelAdapter`, typeId **1** |
+| Engine | Hive CE (`hive_ce` 2.24.0) — Dart 3 compatible continuation of Hive |
+| Flutter integration | `hive_ce_flutter` (`Hive.initFlutter()`), initialized in `app/bootstrap.dart` via `AppDatabase` |
+| Codegen | `hive_ce_generator` + `build_runner`; generated `TodoModelAdapter` and `hive_registrar.g.dart` (checked in) |
+| Box name | `todos` (`DatabaseConstants.todoBoxName`) |
+| Adapter | `TodoModelAdapter`, typeId **1** (`DatabaseConstants.todoTypeId`) |
 | Model fields | field 0 `id` String, 1 `title` String, 2 `description` String?, 3 `isCompleted` bool, 4 `createdAt` int (msSinceEpoch UTC), 5 `updatedAt` int |
 | Storage | app documents directory via `Hive.initFlutter()` |
 | Lifecycle | opened once at bootstrap; closed only on app termination; never closed while consumers active |

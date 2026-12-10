@@ -9,7 +9,7 @@ import 'package:task_next/features/todo/domain/usecases/get_todo_by_id.dart';
 import 'package:task_next/features/todo/domain/usecases/get_todos.dart';
 import 'package:task_next/features/todo/domain/usecases/update_todo.dart';
 
-import '../../helpers/fake_todo_repository.dart';
+import '../../helpers/in_memory_todo_repository.dart';
 
 class _MockTodoRepository extends Mock implements TodoRepository {}
 
@@ -19,7 +19,7 @@ void main() {
 
   group('CreateTodo', () {
     test('creates todo with generated id, UTC timestamps, defaults', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       var counter = 0;
       final useCase = CreateTodo(
@@ -38,7 +38,7 @@ void main() {
     });
 
     test('generates unique ids per call', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       var counter = 0;
       final useCase = CreateTodo(
@@ -52,7 +52,7 @@ void main() {
     });
 
     test('propagates validation failure without writing', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       final useCase = CreateTodo(repo, now: () => t0);
       expect(() => useCase(title: '  '), throwsA(isA<ValidationFailure>()));
@@ -62,7 +62,7 @@ void main() {
 
   group('GetTodos', () {
     test('returns todos sorted deterministically', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       repo.seed(TodoEntity.create(id: 'b', title: 'b', now: t0));
       repo.seed(TodoEntity.create(id: 'a', title: 'a', now: t0));
@@ -75,7 +75,7 @@ void main() {
 
   group('GetTodoById', () {
     test('returns todo by id', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       repo.seed(TodoEntity.create(id: 'x', title: 'x', now: t0));
       final todo = await GetTodoById(repo)('x');
@@ -83,7 +83,7 @@ void main() {
     });
 
     test('throws NotFoundFailure for missing and blank ids', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       final useCase = GetTodoById(repo);
       await expectLater(useCase('missing'), throwsA(isA<NotFoundFailure>()));
@@ -95,7 +95,7 @@ void main() {
     test(
       'updates fields preserving createdAt and refreshing updatedAt',
       () async {
-        final repo = FakeTodoRepository();
+        final repo = InMemoryTodoRepository();
         addTearDown(repo.dispose);
         final existing = TodoEntity.create(
           id: 'x',
@@ -122,7 +122,7 @@ void main() {
     );
 
     test('skips persistence on no-op update', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       repo.seed(TodoEntity.create(id: 'x', title: 'same', now: t0));
       final useCase = UpdateTodo(repo, now: () => t1);
@@ -132,7 +132,7 @@ void main() {
     });
 
     test('throws NotFoundFailure for missing id', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       final useCase = UpdateTodo(repo, now: () => t1);
       await expectLater(
@@ -154,7 +154,7 @@ void main() {
 
   group('DeleteTodo', () {
     test('deletes existing todo', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       repo.seed(TodoEntity.create(id: 'x', title: 'x', now: t0));
       await DeleteTodo(repo)('x');
@@ -163,7 +163,7 @@ void main() {
     });
 
     test('throws NotFoundFailure for missing and blank ids', () async {
-      final repo = FakeTodoRepository();
+      final repo = InMemoryTodoRepository();
       addTearDown(repo.dispose);
       final useCase = DeleteTodo(repo);
       await expectLater(useCase('missing'), throwsA(isA<NotFoundFailure>()));

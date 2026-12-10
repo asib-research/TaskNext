@@ -1,0 +1,86 @@
+# TaskNext — Database
+
+## 1. Engine and Rationale
+
+Local persistence uses **Hive CE 2.24.0** (`hive_ce`) with `hive_ce_flutter` 2.3.4 for Flutter storage-directory integration and `hive_ce_generator` 1.12.1 + `build_runner` for TypeAdapter code generation. Rationale and the Dart 3 compatibility constraint are documented in `docs/TECHNICAL_DECISIONS.md` (TD-01).
+
+## 2. Initialization and Lifecycle
+
+`lib/core/database/app_database.dart` (`AppDatabase`) is the single composition point:
+
+- `initialize({String? path})` — called once from `app/bootstrap.dart` before `runApp`. Uses `Hive.initFlutter()` (application documents directory) in production; an explicit `path` selects an isolated directory for tests.
+- Adapter registration goes through the generated `Hive.registerAdapters()` extension (`lib/hive_registrar.g.dart`, produced by `hive_ce_generator`), guarded by `Hive.isAdapterRegistered` so repeated initialization is safe.
+- The typed box is opened once via `Hive.openBox<TodoModel>('todos')`; consumers read it through `AppDatabase.todos` — no per-operation box opening.
+- `close()` closes all boxes and resets state; used by tests and app shutdown. It is never called while consumers are active.
+- Initialization failures are logged (sanitized) and rethrown so bootstrap surfaces them rather than silently continuing with a broken store.
+
+## 3. Schema
+
+Single box `todos` (`DatabaseConstants.todoBoxName`), key = todo `id` (UUID v4 string).
+
+`TodoModel` (`features/todo/data/models/todo_model.dart`), `@HiveType(typeId: 1)`:
+
+| Field ID | Name | Type | Notes |
+|---|---|---|---|
+| 0 | id | String | primary key |
+| 1 | title | String | normalized, ≤100 chars |
+| 2 | description | String? | null when absent/blank |
+| 3 | isCompleted | bool | default false |
+| 4 | createdAtMs | int | UTC epoch milliseconds, immutable |
+| 5 | updatedAtMs | int | UTC epoch milliseconds, mutation-only |
+
+TypeAdapter `TodoModelAdapter` is generated (`todo_model.g.dart`) — do not edit by hand; regenerate with `dart run build_runner build --delete-conflicting-outputs`.
+
+## 4. Mapping and Data Flow
+
+`TodoMapper` converts `TodoEntity` ↔ `TodoModel`:
+
+- `DateTime` ↔ epoch-millis `int`; entities always carry UTC `DateTime` (`isUtc: true` on read).
+- `TodoEntity.reconstitute` re-validates persisted data — a corrupted record (e.g. blank title) surfaces as `ValidationFailure` rather than silently entering the domain or being discarded.
+- `TodoLocalDataSource` performs awaited box operations keyed by id: `getById`, `getAll`, `create` (rejects duplicate ids with `ConflictFailure`), `update` (rejects missing ids with `NotFoundFailure` — prevents accidental overwrites), `delete` (same), `watchAll` (`box.watch()` → full sorted model list).
+- `TodoRepositoryImpl` maps models→entities, sorts by `compareTodoEntities` (`createdAt` desc, `id` asc), and translates non-domain exceptions into `StorageFailure` with sanitized messages. Domain `Failure`s pass through untouched.
+
+## 5. CRUD Behavior and Integrity
+
+- All writes are awaited before returning; the UI never sees un-persisted state.
+- Duplicate-id creation and missing-record update/delete are rejected at the data-source boundary.
+- The domain `UpdateTodo` flow (get → mutate → conditional write) plus the data-source existence check gives simple lost-update protection: a record deleted between read and write fails with `NotFoundFailure` instead of being resurrected. Single-isolate sequential awaits make wider races impractical for this scope.
+- No-op updates never reach the box (Phase 06 entity returns `this`; use case skips the write).
+
+## 6. Security and Privacy Assessment
+
+| Threat | Assessment |
+|---|---|
+| Local confidentiality of todo content | Data sits in the app sandbox; other apps cannot read it on a non-rooted device. **No encryption at rest implemented** — residual risk accepted: content is personal todos, not credentials. |
+| Encryption at rest (Hive CE supports AES-256 with a key) | Evaluated and **deferred**: would require a secure key store (e.g. `flutter_secure_storage` — new dependency needing approval) plus key-loss recovery semantics. Not justified for this threat model; revisiting requires approval. |
+| Key management | N/A — no keys stored or generated. |
+| Data integrity | Typed-box schema, stable typeId/fieldIds, awaited writes, duplicate/missing guards, corruption surfaced as failure. |
+| Unauthorized access | No permissions declared beyond defaults; no network access; no content logging. |
+| Platform backup | Android `allowBackup`/iOS backup behavior reviewed in Phase 16 and disclosed in store materials; backup inclusion is documented, not encrypted. |
+| Dependency risk | `hive_ce` family pinned to exact versions ≥7 days old; `pubspec.lock` committed. |
+
+## 7. Schema Evolution
+
+- Never reuse or renumber existing `typeId`/field ids. New fields get new ids with defaults; removed fields keep their ids reserved.
+- A future field addition requires a new `@HiveField(n)` plus mapper/default handling — no migration framework needed at this schema size.
+- Box name and typeId are centralized in `DatabaseConstants`.
+
+## 8. Performance Measurements (actual)
+
+Environment: Windows 11 dev machine, Dart VM via `flutter test`, Hive CE file storage in temp dir, dataset = 1,000 todos. Reproduce with `flutter test test/database/todo_performance_test.dart`.
+
+| Operation | Measured |
+|---|---|
+| Seed 1,000 creates | ~302 ms (~0.3 ms/write) |
+| `getAll` (1,000 records, map + sort) | ~6 ms |
+| `getById` | <1 ms |
+| `update` | ~2 ms |
+| `delete` | ~1 ms |
+
+Design choices supporting this: single typed box reused (no reopen per op), key-based access, awaited writes, `watch()` mapped to full-list emissions (acceptable at this scale; revisit with pagination only if datasets grow large). Timings are VM-level; on-device numbers will be recorded during device testing in later phases.
+
+## 9. Testing
+
+`test/database/todo_data_layer_test.dart` — real Hive CE in per-test temp directories: idempotent init, adapter registration, CRUD round-trips, close/reopen persistence, deterministic ordering, null-description clearing, completion toggles, duplicate rejection, missing records, corrupted-record failure, storage-error mapping, `watchAll` emissions, entity↔model round-trip. `test/database/todo_performance_test.dart` — reproducible benchmark above.
+
+Database close/reopen tests verify file-level persistence; they are distinct from full application-restart verification (covered by integration tests in Phase 12).

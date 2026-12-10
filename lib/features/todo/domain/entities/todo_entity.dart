@@ -31,6 +31,27 @@ class TodoEntity {
     );
   }
 
+  /// Rebuilds an entity from persisted data. Validates input so corrupted
+  /// records surface as failures instead of silently entering the domain.
+  factory TodoEntity.reconstitute({
+    required String id,
+    required String title,
+    String? description,
+    required bool isCompleted,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+  }) {
+    validateTodoInput(title: title, description: description);
+    return TodoEntity._(
+      id: id,
+      title: title,
+      description: description,
+      isCompleted: isCompleted,
+      createdAt: createdAt.toUtc(),
+      updatedAt: updatedAt.toUtc(),
+    );
+  }
+
   final String id;
   final String title;
   final String? description;
