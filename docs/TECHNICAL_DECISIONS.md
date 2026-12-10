@@ -66,13 +66,13 @@ Decisions are recorded as: context → decision → alternatives → rationale �
 - **Decision:** `uuid: ^4.6.0` (v4 random UUIDs). v4.7.0 published 2026-12-09 (<7 days) — skipped per dependency-age policy.
 - **Alternatives:** timestamp+random custom IDs (more code, weaker uniqueness); `uuid` is standard.
 
-## TD-10 — Material UI via `package:material_ui/material_ui.dart`
+## TD-10 — Material widgets via `package:flutter/material.dart` (supersedes Phase 04 revision)
 
-- **Context:** In Flutter 3.50.2, `package:flutter/material.dart` is **deprecated** — the analyzer directs consumers to `package:material_ui/material_ui.dart` (deprecated after v3.47.0-0.0.pre). The official Material 3 library is now distributed as the `material_ui` package.
-- **Decision:** Depend on `material_ui: ^1.13.0` (resolved 1.13.0) and import `package:material_ui/material_ui.dart` for all Material widgets. `cupertino_icons` removed as unnecessary.
-- **Correction note:** Phase 03 initially classified `material_ui` as a nonstandard dependency and planned its removal; Phase 04 verification proved it is the official Material entry point on this SDK. All code and docs use `material_ui` imports.
-- **Rationale:** avoids deprecated API usage; keeps analyzer clean.
-- **Trade-offs:** one additional direct dependency vs. the deprecated in-SDK import — required by the SDK itself.
+- **Context:** Flutter 3.50.2 deprecates `package:flutter/material.dart` in favour of `package:material_ui/material_ui.dart`. However, `material_ui` is a standalone copy of the Material library with **incompatible types**: its `ThemeData`/`ThemeMode` are distinct classes, and GetX's `GetMaterialApp` only accepts the in-SDK material types. The two cannot coexist in one widget tree.
+- **Decision:** Standardize on `package:flutter/material.dart` for all UI code. `material_ui` dependency removed. `deprecated_member_use` is set to `ignore` in `analysis_options.yaml` (documented inline) because the in-SDK library remains fully functional on the pinned SDK and is the only option compatible with mandated GetX routing.
+- **Alternatives:** material_ui everywhere + drop GetMaterialApp (violates GetX routing mandate — rejected); mix both (type conflicts at runtime — rejected); wait for GetX material_ui support (unavailable — get latest is 4.7.3, Nov 2025).
+- **Trade-offs:** deprecated-API usage suppressed by config rather than eliminated; revisit when GetX supports material_ui or the SDK removes the old library.
+- **Risk:** future Flutter versions may remove the old material implementation — mitigated by pinned SDK 3.50.2 and CI pin.
 
 ## TD-11 — Testing stack: flutter_test + integration_test + mocktail + build_runner/hive_ce_generator
 
@@ -88,7 +88,7 @@ Decisions are recorded as: context → decision → alternatives → rationale �
 
 ## Resolved Versions (Phase 04 verification)
 
-`pubspec.lock` preserves: get 4.7.3, material_ui 1.13.0, hive_ce 2.24.0 (exact pin), hive_ce_flutter 2.3.4 (exact pin), uuid 4.6.0 (exact pin), hive_ce_generator 1.12.1 (exact pin), build_runner 2.17.1, mocktail 1.0.5, flutter_lints 6.0.0. Exact pins on the Hive CE family and uuid prevent resolution to same-day releases; `material_ui` is no longer transitive — it is a direct dependency (TD-10). `flutter pub deps` confirms no `native_toolchain_c`/`code_assets`/`hooks` in the app dependency path beyond Flutter SDK test-tooling transitives.
+`pubspec.lock` preserves: get 4.7.3, hive_ce 2.24.0 (exact pin), hive_ce_flutter 2.3.4 (exact pin), uuid 4.6.0 (exact pin), hive_ce_generator 1.12.1 (exact pin), build_runner 2.17.1, mocktail 1.0.5, flutter_lints 6.0.0. `material_ui` was added in Phase 04 then removed in Phase 05 (TD-10). `flutter pub deps` confirms no `native_toolchain_c`/`code_assets`/`hooks` in the app dependency path beyond Flutter SDK test-tooling transitives.
 
 ## Open Approval Items
 

@@ -132,8 +132,9 @@ lib/
 │   ├── errors/                   # Failure types, exception mapping
 │   ├── extensions/               # e.g. DateTime display formatting
 │   ├── helpers/                  # small shared helpers (id gen if not via uuid pkg)
+│   ├── responsive/               # breakpoints, screen-class utils, ResponsiveContainer
 │   ├── services/                 # app-scoped services if justified
-│   ├── theme/                    # AppTheme: light/dark/system, colors, text, components
+│   ├── theme/                    # AppTheme: light/dark/system, tokens, component themes
 │   ├── utils/                    # Result/Either-style helpers if needed
 │   ├── validators/               # shared input validators
 │   └── widgets/                  # AppButton, AppTextField, AppLoadingIndicator,

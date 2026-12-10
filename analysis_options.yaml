@@ -10,6 +10,12 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  # flutter/material.dart is deprecated in Flutter 3.50.2 in favour of the
+  # material_ui package, but GetX's GetMaterialApp still requires the in-SDK
+  # material types. The two implementations are incompatible, so the project
+  # standardises on the in-SDK library until GetX supports material_ui.
+  errors:
+    deprecated_member_use: ignore
   exclude:
     - build/**
     - android/**
