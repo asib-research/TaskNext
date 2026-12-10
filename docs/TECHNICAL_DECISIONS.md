@@ -95,6 +95,19 @@ Decisions are recorded as: context → decision → alternatives → rationale �
 - **Alternatives:** per-id locks (more complexity for negligible gain at todo scale); optimistic concurrency tokens (over-engineering for a single-user local app); repository-level transactions (Hive CE offers none).
 - **Trade-offs:** all updates serialize globally — acceptable for a personal todo app; throughput is bounded by local disk writes anyway.
 
+## TD-14 — Strict stateless widgets + GetX-owned UI resources (Phase 10)
+
+- **Context:** Phase 10 mandates zero project-owned `StatefulWidget`/`setState`/`StatefulBuilder`; all state via GetX.
+- **Decision:** `TodoFormViewModel` owns the `TextEditingController`s, `allowPop` Rx flag, and disposes them in `onClose`. `TodoForm`, `AddTodoView`, `UpdateTodoView` are `StatelessWidget`/`GetView`. Unsaved-change handling is centralized in the stateless `UnsavedChangesGuard` widget (shared `PopScope` + discard dialog); `closeFormRoute` defers `Get.back` one frame so `canPop` sees the rebuilt flag. Enforced by `test/architecture/stateless_architecture_test.dart` (regex scan of `lib/`+`test/`).
+- **Alternatives:** keeping controllers in views via `GetxController` per-field (more classes, no benefit); `StatefulBuilder` (prohibited).
+
+## TD-15 — Android `allowBackup="false"` (Phase 10)
+
+- **Context:** The manifest had no backup attribute, so Android Auto Backup / device-to-device transfer was enabled by default — todo content could leave the device unencrypted.
+- **Decision:** `android:allowBackup="false"` on `<application>`: no app data is backed up or transferred. Privacy-conservative default consistent with the offline, no-network design. Also corrected `android:label` to `TaskNext`.
+- **Trade-offs:** users forfeit backup/restore of todos — acceptable for this app's scope; restoring would require re-entry. iOS: no `UIFileSharingEnabled`; the Hive file lives in the app sandbox and would be included in standard iOS backups — flagged as residual risk (no iOS runtime verification performed).
+- **Note:** encryption-at-rest decision (DATABASE.md §6) unchanged.
+
 ## Resolved Versions (Phase 04 verification)
 
 `pubspec.lock` preserves: get 4.7.3, hive_ce 2.24.0 (exact pin), hive_ce_flutter 2.3.4 (exact pin), uuid 4.6.0 (exact pin), hive_ce_generator 1.12.1 (exact pin), build_runner 2.17.1, mocktail 1.0.5, flutter_lints 6.0.0. `material_ui` was added in Phase 04 then removed in Phase 05 (TD-10). `flutter pub deps` confirms no `native_toolchain_c`/`code_assets`/`hooks` in the app dependency path beyond Flutter SDK test-tooling transitives.

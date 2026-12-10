@@ -38,12 +38,12 @@ Global widgets in `lib/core/widgets/`:
 
 | Component | Purpose |
 |---|---|
-| `AppButton` | FilledButton with loading spinner + disabled state, optional icon, responsive width |
+| `AppButton` | FilledButton with loading spinner + disabled state, optional icon, responsive width, `AppButtonVariant.primary`/`secondary` (OutlinedButton)/`destructive` (error colors) |
 | `AppTextField` | Labeled TextFormField with consistent decoration, validation, optional `errorText`, focus support |
 | `AppLoadingIndicator` | Centered progress indicator with semantics label |
 | `AppEmptyState` | Icon + title + optional message/action |
 | `AppErrorState` | Error icon + message + optional retry |
-| `AppConfirmationDialog` | `showAppConfirmationDialog` → `Future<bool>`; destructive styling option |
+| `AppConfirmationDialog` | `showAppConfirmationDialog` → `Future<bool>`; actions are a horizontal `Row` of two `AppButton`s (secondary Cancel left, primary/destructive confirm right) inside bounded dialog content — verified no overflow at 320dp + 1.3× text |
 | `showAppSnackBar` | Themed floating snackbar helper (error variant supported) |
 
 Feature components in `lib/features/todo/presentation/widgets/`:
@@ -51,7 +51,8 @@ Feature components in `lib/features/todo/presentation/widgets/`:
 | Component | Purpose |
 |---|---|
 | `TodoCard` | Checkbox (checked semantics + spoken label), title/description with completed strikethrough + muted color, edit/delete icon buttons with tooltips, pending-state disabling |
-| `TodoForm` | Shared add/edit form: title + multiline description with live grapheme counters (`n/max`, error color over limit), optional completion `CheckboxListTile`, field and submit error text (live region), loading-aware submit `AppButton`; owns and disposes field controllers |
+| `TodoForm` | Shared add/edit form: title + multiline description with live grapheme counters (`n/max`, error color over limit), optional completion `CheckboxListTile`, field and submit error text (live region), single `AppButton` submit (`submitLabel` configures Create task / Save changes); stateless — controllers live in `TodoFormViewModel` |
+| `UnsavedChangesGuard` | Shared stateless `PopScope` wrapper for both form routes: dirty-check, discard confirmation dialog, deferred pop via `closeFormRoute` |
 
 Screens (`views/`): `TodoListView` (header, lazy `ListView` of `TodoCard`s keyed by id, FAB, empty/error/loading states), `AddTodoView`, `UpdateTodoView` (shared `TodoForm`, `PopScope` unsaved-change guard, form width capped at 560dp).
 

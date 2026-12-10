@@ -56,7 +56,7 @@ TypeAdapter `TodoModelAdapter` is generated (`todo_model.g.dart`) — do not edi
 | Key management | N/A — no keys stored or generated. |
 | Data integrity | Typed-box schema, stable typeId/fieldIds, awaited writes, duplicate/missing guards, corruption surfaced as failure. |
 | Unauthorized access | No permissions declared beyond defaults; no network access; no content logging. |
-| Platform backup | Android `allowBackup`/iOS backup behavior reviewed in Phase 16 and disclosed in store materials; backup inclusion is documented, not encrypted. |
+| Platform backup | **Resolved (Phase 10):** `android:allowBackup="false"` — no Auto Backup or device-to-device transfer; todo data never leaves the device via backup. iOS: Hive file sits in the app sandbox and would be included in standard iOS device backups (no `NSURLIsExcludedFromBackupKey` set) — residual risk documented; iOS runtime unverified. |
 | Dependency risk | `hive_ce` family pinned to exact versions ≥7 days old; `pubspec.lock` committed. |
 
 ## 7. Schema Evolution
