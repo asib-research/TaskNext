@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  TaskNext stores all user data (the Hive CE todo box) in the app-private
+  documents directory. Todo content may contain private information, so the
+  app opts out of every extraction mechanism:
+
+  - android:allowBackup="false" disables Auto Backup on Android 6-11.
+  - This file governs Android 12+ (API 31+): both cloud backup and
+    device-to-device transfer exclude all app-private data. Per Android
+    documentation, allowBackup="false" alone does not reliably suppress
+    D2D transfers on all OEM builds, so the exclusion is declared
+    explicitly for each transfer mode.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="."/>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="external" path="."/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="."/>
+        <exclude domain="file" path="."/>
+        <exclude domain="database" path="."/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="external" path="."/>
+    </device-transfer>
+</data-extraction-rules>
