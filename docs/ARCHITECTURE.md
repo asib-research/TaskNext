@@ -111,7 +111,7 @@ graph TD
     K --> VM3[TodoFormViewModel - update mode]
 ```
 
-- **InitialBinding** registers app-scoped dependencies once: data source, repository implementation, and shared use cases via `Get.lazyPut` (created on first `Get.find`).
+- **InitialBinding** registers app-scoped dependencies once via `Get.lazyPut` (created on first `Get.find`): `TodoLocalDataSource` (wrapping the `AppDatabase.todos` box opened during bootstrap), `TodoRepository` → `TodoRepositoryImpl`, and the six use cases (`GetTodos`, `WatchTodos`, `GetTodoById`, `CreateTodo`, `UpdateTodo`, `DeleteTodo`). The data-source → repository → use-case chain resolves in dependency order on first use.
 - **Route Bindings** (`TodoListBinding`, `TodoFormBinding`) register screen-scoped ViewModels with `Get.put`, so each route gets a fresh controller and state cannot leak between Add and Update.
 - ViewModels receive dependencies via constructor injection; `Get.find` is used only inside bindings.
 - `onClose()` disposes controllers, text controllers, focus nodes, and workers.
@@ -149,7 +149,7 @@ lib/
         ├── domain/
         │   ├── entities/         # TodoEntity (immutable)
         │   ├── repositories/     # TodoRepository contract
-        │   └── usecases/         # GetTodos, CreateTodo, UpdateTodo, DeleteTodo, ToggleTodo
+        │   └── usecases/         # GetTodos, WatchTodos, GetTodoById, CreateTodo, UpdateTodo, DeleteTodo
         └── presentation/
             ├── bindings/         # TodoListBinding, TodoFormBinding
             ├── states/           # immutable state snapshots if needed beyond Rx fields
@@ -167,8 +167,9 @@ No barrel files; no empty directories. Files are created only when they carry a 
 
 - `TodoEntity`: immutable; fields `id`, `title`, `description?`, `isCompleted`, `createdAt`, `updatedAt` (UTC `DateTime`); value equality; `copyWith`.
 - `TodoRepository` contract: `getAll`, `watchAll`, `getById`, `create`, `update`, `delete` — async methods throwing typed `Failure`s (`ValidationFailure`, `NotFoundFailure`, `StorageFailure`); no storage types cross the boundary.
-- Use cases (no generic base class): `GetTodos`, `CreateTodo`, `GetTodoById`, `UpdateTodo`, `DeleteTodo`. Completion changes flow through `UpdateTodo`; `GetTodos` applies the deterministic sort (`createdAt` desc, `id` asc).
-- Validation rules live in domain: title required/≤100 after trim; description optional/≤500, blank→null; timestamps in UTC; sort `createdAt` desc, `id` asc.
+- Use cases (no generic base class): `GetTodos`, `WatchTodos`, `GetTodoById`, `CreateTodo`, `UpdateTodo`, `DeleteTodo`. Completion changes flow through `UpdateTodo`; `GetTodos` applies the deterministic sort (`createdAt` desc, `id` asc).
+- Validation rules live in domain: title required/≤100 after trim; description optional/≤500, blank→null; timestamps in UTC; sort `createdAt` desc, `id` asc. `validateTodoFields` exposes the same rules as per-field messages for presentation feedback, so UI and domain validation cannot diverge.
+- `UpdateTodo` serializes its read-modify-write cycle through an internal future queue (see §11).
 
 ## 7. Data Layer and Hive Schema
 
@@ -190,9 +191,9 @@ Timestamps persist as UTC epoch milliseconds for adapter simplicity and timezone
 
 ## 8. Presentation Layer
 
-- `TodoListViewModel` (`GetxController`): `RxList<TodoEntity>` or state object, loading/error flags, commands `refresh`, `delete`, `toggle`. Listens to box changes or reloads after mutations — single source of truth.
-- `TodoFormViewModel` (`GetxController`): shared by Add and Update via isolated route-scoped instances; mode flag (`isEditing`), prefilled values for update, `TextEditingController`s, `isSubmitting` guard, validation, `submit()` dispatching to `CreateTodo` or `UpdateTodo`.
-- States: immutable snapshots where practical; `Obx` scoped to minimal widgets.
+- **State:** immutable snapshots — `TodoListState` (`initial`/`loading`/`ready`/`error`, `todos`, `errorMessage`, `pendingIds`, `operationErrorMessage`) and `TodoFormState` (`initial`/`loading`/`ready`/`submitting`/`success`/`failure`, field values, `original`, per-field errors, `submitErrorMessage`, `isDirty`). Held in `Rx<>` fields; `Obx` scopes rebuilds narrowly in Phase 09.
+- `TodoListViewModel` (`GetxController`): subscribes once to `WatchTodos` in `onInit` (single authoritative stream), performs an initial `GetTodos` read that is discarded if the stream already delivered newer data, exposes `toggleCompletion`/`deleteTodo` returning `Future<bool>` with per-id `pendingIds` guards, `retry()` for recovery, and cancels the subscription in `onClose`.
+- `TodoFormViewModel` (`GetxController`): shared by Add and Update via isolated route-scoped instances (`todoId == null` → add mode). Loads the existing todo via `GetTodoById` in update mode, populates fields, detects dirty state, validates through `validateTodoFields`, prevents duplicate submits via `isSubmitting`, and returns typed `bool` outcomes with failure details in state. No `BuildContext` or widget types retained.
 - Routes:
 
 | Route | Binding | Notes |
@@ -217,9 +218,11 @@ Navigation uses `Get.toNamed`/`Get.back`; no mutable Hive objects passed between
 
 ## 11. Concurrency and Duplicate-Action Prevention
 
-- `isSubmitting` flag in form ViewModels disables buttons and ignores re-entry.
-- Delete confirmation dialog disables actions while a delete is in flight.
-- Hive box operations are awaited; single isolate access avoids races.
+- **Serialized updates:** `UpdateTodo` chains every call onto an internal `Future` queue, so concurrent read-modify-write cycles (form edits, rapid completion toggles) cannot interleave and lose each other's changes. The queue lives on the app-scoped use-case instance, covering all update paths.
+- **Existence checks at write time:** `TodoLocalDataSource.create/update/delete` re-check key presence synchronously before writing, so an update racing a delete fails with `NotFoundFailure` instead of resurrecting the record.
+- **Duplicate-action prevention:** `TodoFormViewModel.submit` ignores re-entry while `submitting`; `TodoListViewModel` tracks `pendingIds` and ignores concurrent mutations of the same todo. Delete confirmation disables actions while in flight (Phase 09).
+- **No-op write prevention:** unchanged submissions short-circuit in the form ViewModel (`isDirty`), and `TodoEntity.update`/`UpdateTodo` skip persistence when nothing changed.
+- Hive box operations are awaited; single-isolate access avoids races.
 
 ## 12. Testing Architecture
 

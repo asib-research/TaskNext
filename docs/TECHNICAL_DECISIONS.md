@@ -88,6 +88,13 @@ Decisions are recorded as: context → decision → alternatives → rationale �
 
 - **Phase 06 review:** per-file `// ignore_for_file` was evaluated as the narrower alternative but rejected — it would require the suppression on every UI file (~15+) and is easier to accidentally lose. The global `analysis_options.yaml` entry is documented inline and will be revisited in Phase 13 (remove when GetX supports `material_ui` or migrate imports then).
 
+## TD-13 — Serialized `UpdateTodo` read-modify-write (Phase 08)
+
+- **Context:** `UpdateTodo` performs `getById` → `entity.update` → `repository.update`. Two concurrent calls (e.g. rapid completion toggles, overlapping form submits) could interleave between the read and write and lose each other's changes.
+- **Decision:** `UpdateTodo` chains calls onto an internal `Future` queue, serializing all updates through the app-scoped use-case instance. No locks, no repository contract changes. Update-vs-delete races are already safe: `TodoLocalDataSource` re-checks key existence synchronously at write time, so a stale update fails with `NotFoundFailure` rather than resurrecting a deleted record.
+- **Alternatives:** per-id locks (more complexity for negligible gain at todo scale); optimistic concurrency tokens (over-engineering for a single-user local app); repository-level transactions (Hive CE offers none).
+- **Trade-offs:** all updates serialize globally — acceptable for a personal todo app; throughput is bounded by local disk writes anyway.
+
 ## Resolved Versions (Phase 04 verification)
 
 `pubspec.lock` preserves: get 4.7.3, hive_ce 2.24.0 (exact pin), hive_ce_flutter 2.3.4 (exact pin), uuid 4.6.0 (exact pin), hive_ce_generator 1.12.1 (exact pin), build_runner 2.17.1, mocktail 1.0.5, flutter_lints 6.0.0. `material_ui` was added in Phase 04 then removed in Phase 05 (TD-10). `flutter pub deps` confirms no `native_toolchain_c`/`code_assets`/`hooks` in the app dependency path beyond Flutter SDK test-tooling transitives.

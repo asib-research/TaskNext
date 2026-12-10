@@ -8,24 +8,35 @@ abstract final class TodoLimits {
 }
 
 void validateTodoInput({required String title, String? description}) {
+  final errors = validateTodoFields(title: title, description: description);
+  final message = errors.title ?? errors.description;
+  if (message != null) throw ValidationFailure(message);
+}
+
+/// Returns per-field validation messages using the same rules as
+/// [validateTodoInput], for presentation feedback without exceptions.
+({String? title, String? description}) validateTodoFields({
+  required String title,
+  String? description,
+}) {
   final normalizedTitle = title.trim();
+  String? titleError;
   if (normalizedTitle.isEmpty) {
-    throw const ValidationFailure('Title is required');
-  }
-  if (normalizedTitle.characters.length > TodoLimits.titleMaxLength) {
-    throw ValidationFailure(
-      'Title must be at most ${TodoLimits.titleMaxLength} characters',
-    );
+    titleError = 'Title is required';
+  } else if (normalizedTitle.characters.length > TodoLimits.titleMaxLength) {
+    titleError =
+        'Title must be at most ${TodoLimits.titleMaxLength} characters';
   }
 
   final normalizedDescription = description?.trim();
+  String? descriptionError;
   if (normalizedDescription != null &&
       normalizedDescription.characters.length >
           TodoLimits.descriptionMaxLength) {
-    throw ValidationFailure(
-      'Description must be at most ${TodoLimits.descriptionMaxLength} characters',
-    );
+    descriptionError =
+        'Description must be at most ${TodoLimits.descriptionMaxLength} characters';
   }
+  return (title: titleError, description: descriptionError);
 }
 
 String normalizeTodoTitle(String title) => title.trim();

@@ -44,7 +44,7 @@ TypeAdapter `TodoModelAdapter` is generated (`todo_model.g.dart`) — do not edi
 
 - All writes are awaited before returning; the UI never sees un-persisted state.
 - Duplicate-id creation and missing-record update/delete are rejected at the data-source boundary.
-- The domain `UpdateTodo` flow (get → mutate → conditional write) plus the data-source existence check gives simple lost-update protection: a record deleted between read and write fails with `NotFoundFailure` instead of being resurrected. Single-isolate sequential awaits make wider races impractical for this scope.
+- Concurrent updates to the same record are serialized by `UpdateTodo`'s internal queue (TD-13), so read-modify-write cycles cannot lose each other's changes; the data-source existence check additionally ensures an update racing a delete fails with `NotFoundFailure` instead of resurrecting the record.
 - No-op updates never reach the box (Phase 06 entity returns `this`; use case skips the write).
 
 ## 6. Security and Privacy Assessment
