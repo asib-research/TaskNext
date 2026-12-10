@@ -166,8 +166,8 @@ No barrel files; no empty directories. Files are created only when they carry a 
 ## 6. Domain Layer
 
 - `TodoEntity`: immutable; fields `id`, `title`, `description?`, `isCompleted`, `createdAt`, `updatedAt` (UTC `DateTime`); value equality; `copyWith`.
-- `TodoRepository` contract: `watchAll()`/`getAll()`, `getById`, `insert`, `update`, `delete`, `toggleCompletion` — returning `Result`-style outcomes or throwing typed `Failure`s (final choice in Phase 06; prefer typed failures).
-- Use cases (no generic base class): `GetTodos`, `CreateTodo`, `UpdateTodo`, `DeleteTodo`, `ToggleTodoStatus`. Each is a single-purpose callable class with injected repository.
+- `TodoRepository` contract: `getAll`, `watchAll`, `getById`, `create`, `update`, `delete` — async methods throwing typed `Failure`s (`ValidationFailure`, `NotFoundFailure`, `StorageFailure`); no storage types cross the boundary.
+- Use cases (no generic base class): `GetTodos`, `CreateTodo`, `GetTodoById`, `UpdateTodo`, `DeleteTodo`. Completion changes flow through `UpdateTodo`; `GetTodos` applies the deterministic sort (`createdAt` desc, `id` asc).
 - Validation rules live in domain: title required/≤100 after trim; description optional/≤500, blank→null; timestamps in UTC; sort `createdAt` desc, `id` asc.
 
 ## 7. Data Layer and Hive Schema

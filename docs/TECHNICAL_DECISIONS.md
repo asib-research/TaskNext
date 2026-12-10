@@ -86,6 +86,8 @@ Decisions are recorded as: context → decision → alternatives → rationale �
 - **Decision:** Use the existing FVM installation (`D:\FlutterDevelopment\fvm\versions\3.50.2`); commit `pubspec.lock`; pin the same version in CI (`subosito/flutter-action` with `flutter-version: 3.50.2`).
 - **Trade-offs:** contributors must use FVM or an equivalent 3.50.2 install — documented in INSTALLATION.md.
 
+- **Phase 06 review:** per-file `// ignore_for_file` was evaluated as the narrower alternative but rejected — it would require the suppression on every UI file (~15+) and is easier to accidentally lose. The global `analysis_options.yaml` entry is documented inline and will be revisited in Phase 13 (remove when GetX supports `material_ui` or migrate imports then).
+
 ## Resolved Versions (Phase 04 verification)
 
 `pubspec.lock` preserves: get 4.7.3, hive_ce 2.24.0 (exact pin), hive_ce_flutter 2.3.4 (exact pin), uuid 4.6.0 (exact pin), hive_ce_generator 1.12.1 (exact pin), build_runner 2.17.1, mocktail 1.0.5, flutter_lints 6.0.0. `material_ui` was added in Phase 04 then removed in Phase 05 (TD-10). `flutter pub deps` confirms no `native_toolchain_c`/`code_assets`/`hooks` in the app dependency path beyond Flutter SDK test-tooling transitives.
