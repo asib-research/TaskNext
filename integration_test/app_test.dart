@@ -9,14 +9,6 @@ import 'package:task_next/core/database/app_database.dart';
 import 'package:task_next/features/todo/presentation/viewmodels/todo_form_viewmodel.dart';
 import 'package:task_next/features/todo/presentation/viewmodels/todo_list_viewmodel.dart';
 
-/// End-to-end tests against the real application composition:
-/// TaskNextApp -> GetX bindings -> use cases -> TodoRepositoryImpl ->
-/// TodoLocalDataSource -> Hive CE in an isolated temporary directory.
-///
-/// Storage isolation: [AppDatabase.initialize] accepts an explicit path;
-/// the suite points Hive at a per-run temp directory, so no user data is
-/// touched. This exercises the same code path as production except the
-/// storage location.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -50,7 +42,6 @@ void main() {
     await pumpApp(tester);
     expect(find.text('No tasks yet'), findsOneWidget);
 
-    // Create
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, '  Buy milk  ');
@@ -64,7 +55,6 @@ void main() {
     expect(stored.single.description, '2 liters');
     expect(stored.single.isCompleted, isFalse);
 
-    // Update title + description + completion
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Edit task'), findsOneWidget);
@@ -80,12 +70,10 @@ void main() {
     expect(stored.single.isCompleted, isTrue);
     expect(find.text('Buy oat milk'), findsWidgets);
 
-    // Toggle completion off from the list
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
     expect(AppDatabase.todos.values.single.isCompleted, isFalse);
 
-    // Delete: cancel first, then confirm
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
@@ -106,7 +94,6 @@ void main() {
   ) async {
     await pumpApp(tester);
 
-    // Empty title is rejected without persisting.
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create task'));
@@ -114,13 +101,11 @@ void main() {
     expect(find.text('Title is required'), findsOneWidget);
     expect(AppDatabase.todos.values, isEmpty);
 
-    // Multilingual + emoji title persists correctly.
     await tester.enterText(find.byType(TextFormField).first, 'কাজ 🎉');
     await tester.tap(find.text('Create task'));
     await tester.pumpAndSettle();
     expect(AppDatabase.todos.values.single.title, 'কাজ 🎉');
 
-    // Dirty form + system back -> discard confirmation.
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Draft task');
@@ -131,7 +116,7 @@ void main() {
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
     expect(find.text('Draft task'), findsNothing);
-    // The earlier todo is untouched.
+
     expect(AppDatabase.todos.values.single.title, 'কাজ 🎉');
   });
 
@@ -150,8 +135,7 @@ void main() {
 
     final titles = AppDatabase.todos.values.map((m) => m.title).toList();
     expect(titles, hasLength(3));
-    // All created within the same test run; ordering is createdAt desc,
-    // id asc — verify the list displays all three without error.
+
     for (final title in ['Alpha', 'Beta', 'Gamma']) {
       expect(find.text(title), findsWidgets);
     }
@@ -169,9 +153,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Survivor'), findsWidgets);
 
-    // Unmount the whole app and rebuild it against the same Hive files —
-    // simulates activity recreation (process-restart persistence is
-    // verified separately via adb force-stop).
     await tester.pumpWidget(const SizedBox());
     Get.reset();
     await pumpApp(tester);
@@ -193,7 +174,6 @@ void main() {
     final created = AppDatabase.todos.values.single;
     final id = created.id;
 
-    // Open the editor and submit without changes: a no-op must not write.
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save changes'));
@@ -204,7 +184,6 @@ void main() {
     expect(stored.updatedAtMs, created.updatedAtMs);
     expect(stored.updatedAtMs, created.createdAtMs);
 
-    // A real edit bumps updatedAt while createdAt and id are preserved.
     await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Stable v2');
@@ -231,7 +210,6 @@ void main() {
     }
     expect(AppDatabase.todos.values, hasLength(2));
 
-    // Edit the second (older) record via its own card.
     final betaCard = find.ancestor(
       of: find.text('Beta task'),
       matching: find.byType(Card),
@@ -258,8 +236,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Once only');
 
-    // No pump between taps: both activations land while the button is
-    // still rendered, before the submitting state can rebuild it.
     await tester.tap(find.text('Create task'));
     await tester.tap(find.text('Create task'), warnIfMissed: false);
     await tester.pumpAndSettle();
@@ -281,11 +257,10 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('No tasks yet'), findsOneWidget);
-      // The route-scoped form controller must be released on pop.
+
       expect(Get.isRegistered<TodoFormViewModel>(), isFalse);
     }
 
-    // List controller remains alive for the session.
     expect(Get.isRegistered<TodoListViewModel>(), isTrue);
     expect(tester.takeException(), isNull);
   });
@@ -303,7 +278,6 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    // Cancel keeps the user on the form with the draft intact.
     expect(find.text('New task'), findsOneWidget);
     expect(find.text('Draft data'), findsOneWidget);
     expect(AppDatabase.todos.values, isEmpty);
@@ -318,8 +292,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(AppDatabase.todos.values.single.title, 'Persistent');
 
-    // Close and reopen the same Hive files, then rebuild the whole DI
-    // graph — the closest in-process analogue of an app restart.
     await AppDatabase.close();
     await AppDatabase.initialize(path: tempDir.path);
     await tester.pumpWidget(const SizedBox());

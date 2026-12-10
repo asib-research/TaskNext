@@ -11,16 +11,9 @@ import '../../features/todo/domain/usecases/get_todos.dart';
 import '../../features/todo/domain/usecases/update_todo.dart';
 import '../../features/todo/domain/usecases/watch_todos.dart';
 
-/// Application-scoped dependency graph:
-/// AppDatabase → TodoLocalDataSource → TodoRepository → use cases.
-/// ViewModels are registered by route bindings, not here.
 class InitialBinding extends Bindings {
   @override
   void dependencies() {
-    // `fenix: true` keeps these app-scoped dependencies recreatable:
-    // GetX SmartManagement.full disposes non-permanent dependencies when
-    // a route pops, which would otherwise break later routes that still
-    // need the use-case graph (e.g. add -> back -> update).
     Get.lazyPut(() => TodoLocalDataSource(AppDatabase.todos), fenix: true);
     Get.lazyPut<TodoRepository>(
       () => TodoRepositoryImpl(Get.find<TodoLocalDataSource>()),

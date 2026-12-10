@@ -65,7 +65,6 @@ void main() {
     });
 
     test('counts unicode characters not UTF-16 units', () {
-      // 100 emoji = 200 UTF-16 code units but 100 characters.
       final emojiTitle = '😀' * TodoLimits.titleMaxLength;
       expect(
         () => TodoEntity.create(id: 'a', title: emojiTitle, now: t0),
@@ -139,7 +138,7 @@ void main() {
       final cleared = todo.update(description: null, now: t1);
       expect(cleared.description, isNull);
       expect(cleared.updatedAt, t1);
-      // Omitting description keeps it.
+
       final kept = todo.update(title: 't2', now: t1);
       expect(kept.description, 'note');
     });
@@ -169,7 +168,7 @@ void main() {
       final c = make('c', t1);
 
       final sorted = [a, c, b]..sort(compareTodoEntities);
-      // c is newest; a and b tie on createdAt → id ascending.
+
       expect(sorted.map((e) => e.id), ['c', 'a', 'b']);
     });
   });

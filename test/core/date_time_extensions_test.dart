@@ -14,8 +14,6 @@ void main() {
     });
 
     test('zero-pads single-digit hours and minutes', () {
-      // Pick an instant whose local time has single-digit hour/minute is
-      // timezone-dependent, so verify padding via the format shape instead.
       final result = DateTime.utc(2026, 1, 1).toLocalDisplay();
       expect(
         result,
@@ -25,8 +23,6 @@ void main() {
 
     test('renders correct month abbreviations', () {
       for (var month = 1; month <= 12; month++) {
-        // Noon UTC keeps the local date on the same month for all
-        // timezones within ±12h.
         final dt = DateTime.utc(2026, month, 15, 12);
         final local = dt.toLocal();
         if (local.month != month) continue;

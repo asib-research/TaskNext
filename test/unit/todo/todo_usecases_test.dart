@@ -169,11 +169,9 @@ void main() {
       repo.seed(TodoEntity.create(id: 'b', title: 'b', now: t1));
       await pumpEventQueue();
 
-      // Broadcast streams emit only on mutation; 'a' is seeded after
-      // subscribing so both writes are observed.
       expect(emissions, [
         ['a'],
-        ['b', 'a'], // t1 is later -> createdAt descending
+        ['b', 'a'],
       ]);
     });
 
@@ -222,7 +220,7 @@ void main() {
       final useCase = DeleteTodo(repo);
       await expectLater(useCase('missing'), throwsA(isA<NotFoundFailure>()));
       await expectLater(useCase(''), throwsA(isA<NotFoundFailure>()));
-      expect(repo.deleteCallCount, 1); // only the 'missing' call reached repo
+      expect(repo.deleteCallCount, 1);
     });
   });
 }

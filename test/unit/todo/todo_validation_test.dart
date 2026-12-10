@@ -57,14 +57,12 @@ void main() {
     });
 
     test('counts grapheme clusters for emoji titles', () {
-      // Each emoji is one grapheme cluster despite multiple UTF-16 units.
       final emojiTitle = '🎉' * 100;
       expect(validateTodoFields(title: emojiTitle).title, isNull);
       expect(validateTodoFields(title: '🎉' * 101).title, contains('100'));
     });
 
     test('counts grapheme clusters for combining sequences', () {
-      // 'e' + combining acute = single grapheme cluster.
       final combined = 'é' * 100;
       expect(validateTodoFields(title: combined).title, isNull);
     });

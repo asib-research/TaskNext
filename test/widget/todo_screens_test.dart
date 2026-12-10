@@ -115,8 +115,6 @@ void main() {
       await pumpApp(tester);
       expect(find.text('No tasks yet'), findsOneWidget);
 
-      // Emit through the repository stream while a record is written so
-      // the live subscription (not the initial read) reports the error.
       repository.streamError = StateError('stream broke');
       repository.seed(makeTodo('x', title: 'Streamed'));
       await tester.pumpAndSettle();
@@ -283,7 +281,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap the first card's checkbox to start a gated update.
       await tester.tap(find.byType(Checkbox).first);
       await tester.pump();
 
@@ -314,7 +311,7 @@ void main() {
       final todos = await repository.getAll();
       expect(todos.single.title, 'Buy groceries');
       expect(todos.single.description, 'Milk and eggs');
-      // Successful submit navigates back to the list.
+
       expect(find.text('No tasks yet'), findsNothing);
       expect(find.text('Buy groceries'), findsOneWidget);
     });
@@ -380,7 +377,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('write failed'), findsOneWidget);
-      expect(find.text('New task'), findsOneWidget); // still on form
+      expect(find.text('New task'), findsOneWidget);
       expect(
         tester
             .widget<TextFormField>(find.byType(TextFormField).first)
@@ -428,7 +425,6 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      // Still on the form with the draft intact.
       expect(find.text('New task'), findsOneWidget);
       expect(find.text('Keep draft'), findsOneWidget);
       expect((await repository.getAll()), isEmpty);
@@ -577,11 +573,11 @@ void main() {
       Size(360, 640),
       Size(390, 844),
       Size(412, 915),
-      Size(599, 800), // last compact logical width
-      Size(600, 960), // first medium logical width
+      Size(599, 800),
+      Size(600, 960),
       Size(768, 1024),
-      Size(839, 1024), // last medium logical width
-      Size(840, 1024), // first expanded logical width
+      Size(839, 1024),
+      Size(840, 1024),
       Size(1024, 768),
       Size(1280, 800),
     ];
@@ -655,7 +651,6 @@ void main() {
       );
       final closedPadding = (scroll.padding! as EdgeInsets).bottom;
 
-      // viewInsets are physical pixels; MediaQuery reports logical pixels.
       final dpr = tester.view.devicePixelRatio;
       tester.view.viewInsets = FakeViewPadding(bottom: 300 * dpr);
       addTearDown(tester.view.resetViewInsets);
@@ -699,8 +694,6 @@ void main() {
   });
 }
 
-/// Delegates to [InMemoryTodoRepository] but holds update calls until
-/// [release] is invoked, enabling pending-state widget assertions.
 class _GatedUpdateRepository extends InMemoryTodoRepository {
   _GatedUpdateRepository(this._inner);
 

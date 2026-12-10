@@ -2,13 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Source-level guard for the strict stateless/GetX-only architecture:
-/// zero project-owned `StatefulWidget`, `State<T>`, `setState`, or
-/// StatefulBuilder implementations under lib/ and test/.
-///
-/// Uses line-based regexes (comments are stripped first) — pragmatic and
-/// deterministic; it cannot see through unusual formatting, which is
-/// acceptable for a guard rail alongside `flutter analyze`.
 void main() {
   final prohibited = <String, RegExp>{
     'StatefulWidget': RegExp(r'extends\s+StatefulWidget\b'),
@@ -32,7 +25,6 @@ void main() {
         for (final file in dartFiles(dir)) {
           final lines = file.readAsLinesSync();
           for (var i = 0; i < lines.length; i++) {
-            // Strip line comments to avoid documentation false positives.
             final code = lines[i].split('//').first;
             if (entry.value.hasMatch(code)) {
               violations.add('${file.path}:${i + 1}');

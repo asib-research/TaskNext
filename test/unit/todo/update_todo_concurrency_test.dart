@@ -26,14 +26,12 @@ void main() {
     () async {
       repository.seed(makeTodo('a'));
 
-      // Fired without awaiting: both enter the serialized queue.
       final titleUpdate = updateTodo(id: 'a', title: 'Renamed');
       final completionUpdate = updateTodo(id: 'a', isCompleted: true);
       await Future.wait([titleUpdate, completionUpdate]);
 
       final saved = await repository.getById('a');
-      // The second call re-reads the record written by the first, so both
-      // mutations survive — no lost update.
+
       expect(saved.title, 'Renamed');
       expect(saved.isCompleted, isTrue);
       expect(repository.updateCallCount, 2);
@@ -61,7 +59,6 @@ void main() {
       updateTodo(id: 'a', isCompleted: false),
     ]);
 
-    // Serialized order is preserved: last write wins, both applied.
     expect((await repository.getById('a')).isCompleted, isFalse);
     expect(repository.updateCallCount, 2);
   });
@@ -95,8 +92,8 @@ void main() {
     repository.seed(makeTodo('a'));
 
     await Future.wait([
-      updateTodo(id: 'a', title: 'Todo a'), // identical -> no-op
-      updateTodo(id: 'a', isCompleted: false), // identical -> no-op
+      updateTodo(id: 'a', title: 'Todo a'),
+      updateTodo(id: 'a', isCompleted: false),
     ]);
 
     expect(repository.updateCallCount, 0);

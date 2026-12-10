@@ -137,7 +137,7 @@ void main() {
       expect(edits, 1);
       await tester.tap(find.byIcon(Icons.delete_outline));
       expect(deletes, 1);
-      // Tapping the text body also triggers edit.
+
       await tester.tap(find.text('Buy milk'));
       expect(edits, 2);
     });

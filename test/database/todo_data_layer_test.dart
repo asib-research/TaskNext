@@ -196,12 +196,9 @@ void main() {
       final adapter = TodoModelAdapter();
       expect(adapter.typeId, DatabaseConstants.todoTypeId);
       expect(DatabaseConstants.todoTypeId, 1);
-      // Field ids 0-5 are pinned by todo_model.g.dart; the close/reopen
-      // test above proves the serialized layout round-trips correctly.
     });
 
     test('preserves millisecond timestamp precision only', () {
-      // Hive persists epoch milliseconds; sub-millisecond precision is lost.
       final precise = DateTime.utc(2026, 1, 1, 10, 0, 0, 123, 456);
       final model = TodoMapper.toModel(
         TodoEntity.reconstitute(

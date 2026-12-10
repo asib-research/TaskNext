@@ -13,7 +13,6 @@ import 'package:task_next/features/todo/domain/usecases/watch_todos.dart';
 import 'package:task_next/features/todo/presentation/viewmodels/todo_form_viewmodel.dart';
 import 'package:task_next/features/todo/presentation/viewmodels/todo_list_viewmodel.dart';
 
-/// End-to-end verification: ViewModels wired to the real Hive CE stack.
 void main() {
   late Directory tempDir;
   late TodoListViewModel listVm;
@@ -57,7 +56,6 @@ void main() {
     expect(listVm.state.value.todos, hasLength(1));
     expect(listVm.state.value.todos.single.title, 'Write report');
 
-    // Verify actual persistence, not just reactive state.
     final box = AppDatabase.todos;
     expect(box.length, 1);
     expect(box.values.single.title, 'Write report');

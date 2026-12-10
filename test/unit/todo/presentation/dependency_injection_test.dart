@@ -33,7 +33,7 @@ void main() {
       InitialBinding().dependencies();
 
       expect(Get.isRegistered<TodoRepository>(), isTrue);
-      // lazyPut: nothing instantiated until first find.
+
       expect(
         identical(Get.find<TodoRepository>(), Get.find<TodoRepository>()),
         isTrue,

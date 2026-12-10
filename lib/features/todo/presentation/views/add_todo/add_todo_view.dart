@@ -7,8 +7,6 @@ import '../../viewmodels/todo_form_viewmodel.dart';
 import '../../widgets/todo_form.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 
-/// Create screen. Stateless — the route-scoped [TodoFormViewModel] in add
-/// mode owns all mutable state via GetX.
 class AddTodoView extends GetView<TodoFormViewModel> {
   const AddTodoView({super.key});
 

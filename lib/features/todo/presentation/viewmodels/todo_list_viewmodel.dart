@@ -1,5 +1,3 @@
-// Private dependency fields require public named parameters, so
-// initializing formals cannot be used here.
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 
@@ -14,8 +12,6 @@ import '../../domain/usecases/update_todo.dart';
 import '../../domain/usecases/watch_todos.dart';
 import '../states/todo_list_state.dart';
 
-/// Drives the todo list screen. The repository stream is the single
-/// authoritative reactive data flow; mutations go through use cases.
 class TodoListViewModel extends GetxController {
   TodoListViewModel({
     required GetTodos getTodos,
@@ -102,8 +98,6 @@ class TodoListViewModel extends GetxController {
     }
   }
 
-  /// Reloads after a failure. The stream subscription stays alive
-  /// (`cancelOnError: false`), so retry only needs a fresh read.
   Future<void> retry() async {
     if (_disposed) return;
     _subscription ??= _watchTodos().listen(
@@ -116,8 +110,6 @@ class TodoListViewModel extends GetxController {
     await _refresh();
   }
 
-  /// Toggles completion. Returns `true` when the mutation succeeded.
-  /// Concurrent calls for the same todo are ignored.
   Future<bool> toggleCompletion(TodoEntity todo) {
     if (state.value.isPending(todo.id)) return Future.value(false);
     return _mutate(
@@ -126,7 +118,6 @@ class TodoListViewModel extends GetxController {
     );
   }
 
-  /// Deletes a todo. Returns `true` when the mutation succeeded.
   Future<bool> deleteTodo(String id) {
     if (state.value.isPending(id)) return Future.value(false);
     return _mutate(id, () => _deleteTodo(id));

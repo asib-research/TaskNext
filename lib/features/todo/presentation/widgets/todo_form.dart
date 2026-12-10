@@ -8,10 +8,6 @@ import '../../domain/todo_validation.dart';
 import '../states/todo_form_state.dart';
 import '../viewmodels/todo_form_viewmodel.dart';
 
-/// Shared add/edit form: title, description, optional completion control,
-/// character counters, validation feedback, and the submit action.
-/// Stateless — field controllers and all mutable state live in the
-/// route-scoped [TodoFormViewModel].
 class TodoForm extends StatelessWidget {
   const TodoForm({
     required this.viewModel,

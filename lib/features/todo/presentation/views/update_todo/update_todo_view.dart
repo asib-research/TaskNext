@@ -10,8 +10,6 @@ import '../../viewmodels/todo_form_viewmodel.dart';
 import '../../widgets/todo_form.dart';
 import '../../widgets/unsaved_changes_guard.dart';
 
-/// Edit screen. Stateless — an isolated route-scoped
-/// [TodoFormViewModel] in update mode owns all mutable state via GetX.
 class UpdateTodoView extends GetView<TodoFormViewModel> {
   const UpdateTodoView({super.key});
 
@@ -34,7 +32,7 @@ class UpdateTodoView extends GetView<TodoFormViewModel> {
               ),
               child: Obx(() {
                 final state = controller.state.value;
-                // Missing/invalid record: nothing editable to protect.
+
                 if (controller.isUpdate &&
                     state.status == TodoFormStatus.failure &&
                     state.original == null) {

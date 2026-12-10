@@ -85,7 +85,6 @@ void main() {
       addTearDown(vm.onClose);
       await pumpEventQueue();
 
-      // Same createdAt -> id ascending tiebreak.
       expect(vm.state.value.todos.map((t) => t.id), ['a', 'b']);
     });
 
@@ -252,7 +251,6 @@ void main() {
       repository.seed(makeTodo('t1'));
       await pumpEventQueue();
 
-      // State must not be touched after disposal.
       expect(vm.state.value.todos, isEmpty);
     });
   });
@@ -446,7 +444,6 @@ void main() {
         addTearDown(vm.onClose);
         await pumpEventQueue();
 
-        // Simulates the list completion toggle while the form is open.
         await updateTodo(id: 's1', isCompleted: true);
 
         vm.updateTitle('Renamed');
@@ -647,8 +644,6 @@ void main() {
           await pumpEventQueue();
           final loaded = vm.titleController.text;
 
-          // Simulates the widget writing user input into the controller,
-          // which is the only path that mutates controller text.
           vm.titleController.text = 'User typed';
           vm.updateTitle('User typed');
           vm.setCompleted(true);
@@ -662,7 +657,6 @@ void main() {
   });
 }
 
-/// Wraps [InMemoryTodoRepository] and holds create calls until [gate] completes.
 class _GatedCreateRepository extends InMemoryTodoRepository {
   _GatedCreateRepository(this._inner, this._gate);
 
@@ -691,7 +685,6 @@ class _GatedCreateRepository extends InMemoryTodoRepository {
   Future<void> delete(String id) => _inner.delete(id);
 }
 
-/// Wraps [InMemoryTodoRepository] and holds update calls until [gate] completes.
 class _GatedUpdateRepository extends InMemoryTodoRepository {
   _GatedUpdateRepository(this._inner, this._gate);
 

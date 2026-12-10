@@ -1,5 +1,3 @@
-// Private dependency fields require public named parameters, so
-// initializing formals cannot be used here.
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 
@@ -14,9 +12,6 @@ import '../../domain/usecases/get_todo_by_id.dart';
 import '../../domain/usecases/update_todo.dart';
 import '../states/todo_form_state.dart';
 
-/// Shared ViewModel for the add and update todo screens. Instances are
-/// route-scoped: the update binding injects the route id, the add binding
-/// leaves it null. No [BuildContext] or widget types are retained.
 class TodoFormViewModel extends GetxController {
   TodoFormViewModel({
     required CreateTodo createTodo,
@@ -35,14 +30,9 @@ class TodoFormViewModel extends GetxController {
 
   final Rx<TodoFormState> state = TodoFormState.initial().obs;
 
-  /// Field controllers owned by this route-scoped controller so all UI
-  /// remains stateless. Initialized empty; populated once when an existing
-  /// record loads in update mode.
   final TextEditingController titleController = TextEditingController();
   final TextEditingController descriptionController = TextEditingController();
 
-  /// Set when navigation may proceed despite unsaved changes (confirmed
-  /// discard or successful submit). Read by `UnsavedChangesGuard`.
   final RxBool allowPop = false.obs;
 
   bool _disposed = false;
@@ -77,8 +67,7 @@ class TodoFormViewModel extends GetxController {
     try {
       final todo = await _getTodoById(id);
       if (_disposed) return;
-      // Populate the owned controllers once; users cannot have typed yet
-      // because the form only renders after this load completes.
+
       titleController.text = todo.title;
       descriptionController.text = todo.description ?? '';
       state.value = TodoFormState.initial().copyWith(
@@ -133,10 +122,6 @@ class TodoFormViewModel extends GetxController {
     );
   }
 
-  /// Validates and submits the form. Returns `true` on success (including
-  /// no-op updates, which skip persistence in the domain layer). Returns
-  /// `false` on validation or persistence failure; details are exposed via
-  /// [TodoFormState] field errors and [TodoFormState.submitErrorMessage].
   Future<bool> submit() async {
     final current = state.value;
     if (_disposed ||
@@ -155,7 +140,6 @@ class TodoFormViewModel extends GetxController {
       return false;
     }
 
-    // Unchanged update submissions are a successful no-op.
     if (current.isUpdate && !current.isDirty) {
       state.value = current.copyWith(
         status: TodoFormStatus.success,
@@ -173,12 +157,6 @@ class TodoFormViewModel extends GetxController {
 
     try {
       if (current.isUpdate) {
-        // Send only fields the user actually changed relative to the
-        // loaded snapshot. Untouched fields are left unset so a stale
-        // form cannot overwrite newer persisted values written through
-        // other paths (e.g. the list completion toggle) while this
-        // form was open. Same-field conflicts resolve last-write-wins:
-        // the submitted value is the intentional user edit.
         final original = current.original!;
         await _updateTodo(
           id: original.id,

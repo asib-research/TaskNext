@@ -4,8 +4,6 @@ import 'package:task_next/core/errors/failures.dart';
 import 'package:task_next/features/todo/domain/entities/todo_entity.dart';
 import 'package:task_next/features/todo/domain/repositories/todo_repository.dart';
 
-/// In-memory [TodoRepository] for unit tests. Supports failure injection
-/// via the `*Error` fields and call counters for write-skip assertions.
 class InMemoryTodoRepository implements TodoRepository {
   final Map<String, TodoEntity> _todos = {};
   final _controller = StreamController<List<TodoEntity>>.broadcast();

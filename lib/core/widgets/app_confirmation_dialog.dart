@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_tokens.dart';
 import 'app_button.dart';
 
-/// Single reusable confirmation dialog. Actions render as a horizontal
-/// [Row] inside bounded dialog content: secondary cancel on the left,
-/// primary/destructive confirm on the right — both built from [AppButton].
 Future<bool> showAppConfirmationDialog(
   BuildContext context, {
   required String title,

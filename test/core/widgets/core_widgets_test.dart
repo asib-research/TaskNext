@@ -211,7 +211,7 @@ void main() {
       expect(controller.text, 'hunter2');
       final editable = tester.widget<EditableText>(find.byType(EditableText));
       expect(editable.obscureText, isTrue);
-      // The obscured glyphs are what is painted, not the raw value.
+
       expect(editable.controller.text, 'hunter2');
     });
 
@@ -254,7 +254,7 @@ void main() {
       );
       await tester.enterText(find.byType(TextFormField), 'abcdef');
       expect(controller.text.length, lessThanOrEqualTo(5));
-      // counterText is suppressed; the raw "0/5" counter must not appear.
+
       expect(find.text('0/5'), findsNothing);
       expect(find.text('5/5'), findsNothing);
     });
@@ -440,7 +440,7 @@ void main() {
 
       final cancel = tester.getTopLeft(find.text('Cancel'));
       final delete = tester.getTopLeft(find.text('Delete'));
-      // Same row: vertical centers align within button height tolerance.
+
       expect((cancel.dy - delete.dy).abs(), lessThan(48));
       expect(cancel.dx, lessThan(delete.dx));
       expect(tester.takeException(), isNull);
@@ -505,7 +505,6 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      // Tap the modal barrier outside the dialog.
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 

@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../domain/entities/todo_entity.dart';
 
-/// A single todo row: accessible completion checkbox, title/description,
-/// and edit/delete actions. Completion styling uses color plus strikethrough
-/// so state is not communicated by color alone.
 class TodoCard extends StatelessWidget {
   const TodoCard({
     required this.todo,

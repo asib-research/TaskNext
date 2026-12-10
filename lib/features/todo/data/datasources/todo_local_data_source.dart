@@ -3,7 +3,6 @@ import 'package:hive_ce/hive_ce.dart';
 import '../../../../core/errors/failures.dart';
 import '../models/todo_model.dart';
 
-/// Hive-backed persistence for [TodoModel] records keyed by todo id.
 class TodoLocalDataSource {
   TodoLocalDataSource(this._box);
 

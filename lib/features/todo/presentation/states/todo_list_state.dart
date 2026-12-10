@@ -2,7 +2,6 @@ import '../../domain/entities/todo_entity.dart';
 
 enum TodoListStatus { initial, loading, ready, error }
 
-/// Immutable snapshot of the todo list screen state.
 class TodoListState {
   const TodoListState._({
     required this.status,

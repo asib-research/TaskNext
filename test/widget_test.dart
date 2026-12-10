@@ -7,7 +7,6 @@ import 'package:task_next/core/database/app_database.dart';
 void main() {
   late Directory tempDir;
 
-  // Real file I/O runs outside the fake-async widget-test zone.
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('tasknext_smoke_');
   });

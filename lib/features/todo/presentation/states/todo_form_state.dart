@@ -3,7 +3,6 @@ import '../../domain/todo_validation.dart';
 
 enum TodoFormStatus { initial, loading, ready, submitting, success, failure }
 
-/// Immutable snapshot of the add/edit todo form state.
 class TodoFormState {
   const TodoFormState._({
     required this.status,
@@ -24,7 +23,6 @@ class TodoFormState {
   final String description;
   final bool isCompleted;
 
-  /// The persisted todo being edited; `null` in add mode.
   final TodoEntity? original;
 
   final String? titleError;
@@ -79,8 +77,6 @@ class TodoFormState {
     );
   }
 
-  /// Field-level validation delegated to the domain rules. Returns
-  /// per-field messages without throwing.
   ({String? title, String? description}) validate() {
     return validateTodoFields(title: title, description: description);
   }

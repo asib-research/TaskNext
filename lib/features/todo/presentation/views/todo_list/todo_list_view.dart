@@ -15,7 +15,6 @@ import '../../states/todo_list_state.dart';
 import '../../viewmodels/todo_list_viewmodel.dart';
 import '../../widgets/todo_card.dart';
 
-/// Primary screen: the persisted todo list with add/edit/delete/toggle.
 class TodoListView extends GetView<TodoListViewModel> {
   const TodoListView({super.key});
 

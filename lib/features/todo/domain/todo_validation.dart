@@ -13,8 +13,6 @@ void validateTodoInput({required String title, String? description}) {
   if (message != null) throw ValidationFailure(message);
 }
 
-/// Returns per-field validation messages using the same rules as
-/// [validateTodoInput], for presentation feedback without exceptions.
 ({String? title, String? description}) validateTodoFields({
   required String title,
   String? description,
