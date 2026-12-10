@@ -56,7 +56,7 @@ TypeAdapter `TodoModelAdapter` is generated (`todo_model.g.dart`) — do not edi
 | Key management | N/A — no keys stored or generated. |
 | Data integrity | Typed-box schema, stable typeId/fieldIds, awaited writes, duplicate/missing guards, corruption surfaced as failure. |
 | Unauthorized access | No permissions declared beyond defaults; no network access; no content logging. |
-| Platform backup | **Resolved (Phase 10):** `android:allowBackup="false"` — no Auto Backup or device-to-device transfer; todo data never leaves the device via backup. iOS: Hive file sits in the app sandbox and would be included in standard iOS device backups (no `NSURLIsExcludedFromBackupKey` set) — residual risk documented; iOS runtime unverified. |
+| Platform backup | **Resolved (Phases 10+13):** `android:allowBackup="false"` plus `android:dataExtractionRules` (`res/xml/data_extraction_rules.xml`) explicitly exclude all app-private domains from both cloud backup and Android 12+ device-to-device transfer — verified in merged debug and release manifests. iOS: Hive file sits in the app sandbox and would be included in standard iOS device backups (no `NSURLIsExcludedFromBackupKey` set) — residual risk documented; iOS runtime unverified. Actual transfer/restore not device-tested. |
 | Dependency risk | `hive_ce` family pinned to exact versions ≥7 days old; `pubspec.lock` committed. |
 
 ## 7. Schema Evolution
@@ -77,7 +77,21 @@ Environment: Windows 11 dev machine, Dart VM via `flutter test`, Hive CE file st
 | `update` | ~2 ms |
 | `delete` | ~1 ms |
 
-Design choices supporting this: single typed box reused (no reopen per op), key-based access, awaited writes, `watch()` mapped to full-list emissions (acceptable at this scale; revisit with pagination only if datasets grow large). Timings are VM-level; on-device numbers will be recorded during device testing in later phases.
+Design choices supporting this: single typed box reused (no reopen per op), key-based access, awaited writes, `watch()` mapped to full-list emissions (acceptable at this scale; revisit with pagination only if datasets grow large). Timings are VM-level.
+
+### Phase 13 extended benchmark (Dart VM, isolated Hive, 100/1,000/5,000 records)
+
+| Dataset | openBox | create/op | update/op | delete/op | read+map+sort | storage |
+|---|---|---|---|---|---|---|
+| 100 (+200 transient) | ~50 ms (cold) | ~345 µs | ~618 µs | ~384 µs | ~21 ms @300 entities | 54 KiB |
+| 1,000 | ~6 ms | ~151 µs | ~241 µs | ~180 µs | ~4.4 ms @1,200 | 325 KiB |
+| 5,000 | ~6 ms | ~115 µs | ~123 µs | ~102 µs | ~18.7 ms @5,200 | 1.6 MiB |
+
+`box.watch()` put→listener latency p50 ≈0 µs, p95 ≈1 ms. Populated-box
+reopen ~20–61 ms. Even at 5,000 records the full read+map+sort path
+stays within roughly one 60 Hz frame budget — no pagination, caching,
+or indexing warranted. Methodology: temporary Dart harness driving the
+real `TodoModel` box (deleted after use; not part of the suite).
 
 ## 9. Testing
 

@@ -116,6 +116,27 @@ Decisions are recorded as: context → decision → alternatives → rationale �
 - **Trade-offs:** a user editing field A cannot see that field B changed underneath them — the form does not auto-refresh `original` mid-session; last-write-wins on same-field conflicts is documented behavior.
 - **Guarantees:** identity/`createdAt` immutable, `updatedAt` only on real mutation, no-op writes skipped, serialized queue preserved, typed failures unchanged.
 
+## TD-17 — Explicit Android data-extraction rules (Phase 13)
+
+- **Context:** TD-15 set `android:allowBackup="false"`, but per current Android documentation this does not reliably suppress device-to-device (D2D) transfers on Android 12+ (API 31+) across OEM builds. Apps targeting API 31+ are governed by `android:dataExtractionRules`, which was absent — leaving D2D behavior to OEM defaults.
+- **Decision:** Added `android/app/src/main/res/xml/data_extraction_rules.xml` referenced via `android:dataExtractionRules`, excluding all app-private domains (`root`, `file`, `database`, `sharedpref`, `external`) under **both** `<cloud-backup>` and `<device-transfer>`. `allowBackup="false"` retained for API ≤30 Auto Backup. Hive data lives in `getApplicationDocumentsDirectory()` (`app_flutter/`), fully inside the excluded root domain.
+- **Verification:** merged debug and release manifests both show `allowBackup="false"` + `dataExtractionRules`; release manifest has no `INTERNET` permission and no `debuggable` flag.
+- **Trade-offs/limitations:** this is configuration verification only — no physical D2D transfer or cloud-backup/restore test was performed (requires two devices / Google account). OEM behavior may vary; rules are the documented mechanism. iOS backup inclusion remains a separate open item (TD-18 context).
+
+## TD-18 — Hive encryption-at-rest: remain unencrypted, document residual risk (Phase 13)
+
+- **Context:** Todo content may be private. Options reviewed: Hive CE AES encryption (`HiveAesCipher`/`encrypted box` in hive_ce), secure key storage (flutter_secure_storage/Keychain+Keystore — new dependency), migration of existing plaintext boxes, key-loss data-loss risk.
+- **Decision:** **Do not encrypt at rest at this stage.** Rationale: (1) data is confined to the app sandbox; (2) TD-15/TD-17 now exclude the data from cloud backup and D2D transfer, removing the primary exfiltration path; (3) encryption requires a new dependency for secure key storage plus a migration path — a material storage-policy change that needs explicit authorization per phase rules; (4) a lost/rotated key means unrecoverable data loss for a personal todo app.
+- **Residual risks (documented, accepted):** physical device compromise or rooted access can read the box; iOS documents-directory data is included in standard iCloud backups unless excluded (no iOS runtime verification performed — pending macOS).
+- **Trigger to revisit:** if the app ever stores highly sensitive content, syncs data, or ships a threat model requiring at-rest encryption, implement `hive_ce` encrypted boxes + `flutter_secure_storage` key management with an explicit migration plan.
+
+## TD-19 — Analyzer suppression scope verified (Phase 13)
+
+- **Context:** `analysis_options.yaml` globally sets `deprecated_member_use: ignore` (TD-10/TD-12).
+- **Verification:** suppression temporarily removed and `flutter analyze` re-run. Result: 24 `deprecated_member_use` infos — **all** are the `package:flutter/material.dart` import deprecation in UI/test files — plus unrelated `avoid_print` infos only in temporary benchmark tooling (since deleted). No other deprecation warnings were being hidden.
+- **Decision:** **Retain** the global suppression. Narrowing to per-file `ignore_for_file` would require ~24 annotations with no benefit; `material_ui` remains incompatible with GetX (TD-10). Suppression is precisely scoped to one diagnostic and documented inline.
+- **Limitation:** the suppression would also hide any *future* unrelated `deprecated_member_use` — accepted; analyzer output is reviewed each phase.
+
 ## Resolved Versions (Phase 04 verification)
 
 `pubspec.lock` preserves: get 4.7.3, hive_ce 2.24.0 (exact pin), hive_ce_flutter 2.3.4 (exact pin), uuid 4.6.0 (exact pin), hive_ce_generator 1.12.1 (exact pin), build_runner 2.17.1, mocktail 1.0.5, flutter_lints 6.0.0. `material_ui` was added in Phase 04 then removed in Phase 05 (TD-10). `flutter pub deps` confirms no `native_toolchain_c`/`code_assets`/`hooks` in the app dependency path beyond Flutter SDK test-tooling transitives.

@@ -106,3 +106,7 @@ Requirement IDs refer to `docs/REQUIREMENTS.md` FR-001..FR-004 and NFRs.
 | M-04 | §10 | Light/dark theme, portrait/landscape on device | A-device | Phase 09/10 runs |
 | IT-01 | §12 | `integration_test/` on-device suite | A-device | `app_test.dart` — TECNO KF8 + tablet_api36 (Phase 12) |
 | IT-02 | FR-001..004 | E2E: full CRUD, no-op `updatedAt`, per-record isolation, rapid double-submit, route-controller disposal, discard-cancel, Hive close/reopen | A | `app_test.dart` |
+| M-05 | §3 | Record-level persistence across **OS process kill**: seeded Hive box with identifiable probe record, `am force-stop`, relaunch, probe fields verified via semantics dump (PIDs 10730→10846) | A-device | Phase 13, TESTING.md §9 |
+| M-06 | §3 | Profile-mode startup/resume/scroll/CPU/memory on TECNO KF8 (90 Hz, 200-record dataset) | A-device | TESTING.md §8 |
+| M-07 | §12 | TalkBack bound to app window + semantics labels verified via uiautomator; spoken output unverified headless | P-device | TESTING.md §10 |
+| M-08 | §7 | Android backup/D2D exclusion: `allowBackup=false` + `dataExtractionRules` in merged debug+release manifests | A | TD-17, TESTING.md §10 |

@@ -106,3 +106,81 @@ The suite is deterministic and order-independent: each test builds
 fresh repositories, fresh Hive temp dirs, and fresh controllers.
 `Get.reset()`/`Get.delete` patterns in DI tests prevent cross-test
 registration leakage.
+
+## 8. Performance Profiling (Phase 13)
+
+Device: **TECNO KF8** (Android 11, API 30, 720×1600 @320dpi, 90 Hz
+panel — frame budget ≈11.1 ms). Build: `flutter build apk --profile`.
+Dataset: 200 real Hive CE records (199 perf + 1 probe) injected into the
+app's real `app_flutter/todos.hive` via `run-as` on the debuggable
+install. All figures are single-device, single-run samples — indicative,
+not statistically rigorous.
+
+| Metric | Method | Result |
+| --- | --- | --- |
+| Cold start | `am force-stop` + `am start -W`, n=5 | 989–1082 ms (median ≈1028 ms) |
+| Resume from background | HOME → `am start -W`, n=3 | ≈116 ms |
+| Warm re-foreground | `am start -W` on running task | ~0 ms (singleTop, no recreation — expected) |
+| Memory (200-item list) | `dumpsys meminfo` TOTAL PSS | ≈131 MB PSS / ≈226 MB RSS (incl. Flutter engine) |
+| CPU during fling scrolling | `/proc/<pid>/stat` jiffies over 48.5 s of continuous swipes | ≈0.76 cores average |
+| DB open (empty/persisted) | Dart VM benchmark, isolated Hive | ~5–50 ms |
+| DB create/update/delete | same, n=100/1k/5k | ~105–345 µs/op create; ~102–618 µs update; ~102–384 µs delete |
+| Read+map+sort (repo path) | same | 4.4 ms @1.2k entities; 18.7 ms @5.2k entities |
+| `box.watch()` event latency | same | p50 ≈0 µs, p95 ≈1 ms (put→listener wake) |
+| Storage growth | file size on disk | ~54 KiB @300 rec; ~1.6 MiB @5.2k rec |
+
+**Unverified metrics:** UI/raster frame times and frame-time
+percentiles — `dumpsys gfxinfo` reports 0 frames for Flutter's
+Impeller/Skia pipeline on this device, and DevTools timeline capture
+was not scriptable headless. Dart heap/GC behavior likewise unmeasured.
+Scrolling smoothness was assessed indirectly (no ANR, responsive input,
+modest CPU). Debug-mode numbers were not used for any claim.
+
+**Interpretation:** at realistic personal-todo scale (<500 records) all
+data-layer operations are single-digit milliseconds; even at 5,000
+records the full read+map+sort stays within ~one 60 Hz frame budget.
+No pagination/caching/indexing justified — no production optimization
+was applied (no demonstrated bottleneck).
+
+## 9. Device & Lifecycle Verification (Phase 13)
+
+- **Process-restart persistence (real OS kill):** debug build seeded
+  with a Hive CE box containing probe record
+  `P13-PROBE-<epoch>` (title/description/isCompleted/createdAt/
+  updatedAt) plus 199 records. App launched (PID 10730), probe rendered
+  first via semantics dump; `am force-stop` (process gone), relaunched
+  (PID 10846) — probe record still present with identical fields.
+  Verified data removed afterwards (`pm clear` + uninstall).
+- **Rotation:** `user_rotation` 0→1→0 on KF8 — app survived in-process
+  (`configChanges` handled it; PID unchanged), no crash.
+- **Integration suite:** 10/10 on TECNO KF8 and 10/10 on
+  `tablet_api36` emulator (Phase 12, unchanged since).
+
+## 10. Security & Accessibility Audit (Phase 13)
+
+**Security:** no `INTERNET` or other permissions in the release merged
+manifest (debug-only `INTERNET` absent in release); no secrets/keys in
+repo (grep-verified); diagnostics gated behind `kDebugMode`
+(`logDiagnostic`); sanitized `Failure` messages; strict `TodoLimits`
+validation; duplicate-submit and stale-form protections verified;
+destructive delete requires confirmation dialog.
+
+**Android backup:** see TD-17 — `allowBackup="false"` +
+`dataExtractionRules` exclude all app data from cloud backup and D2D
+transfer; verified in merged debug+release manifests. Configuration
+verified; actual backup/restore transfer not device-tested.
+
+**Accessibility:** semantics tree verified rich on-device via
+uiautomator dump — every `TodoCard` exposes `Mark "<title>" as
+completed/…` checkbox labels, `Edit`/`Delete` buttons carry titled
+labels, FAB labelled `Add task`; checked state is non-color-only.
+TalkBack (`com.google.android.marvin.talkback`) was enabled on the KF8,
+bound to the app window, and touch exploration activated; settings were
+restored afterwards. Spoken-announcement quality and VoiceOver remain
+unverified (headless environment).
+
+**Dependencies:** 5 package deps (`get`, `hive_ce`, `hive_ce_flutter`,
+`uuid`, `characters`) + Flutter SDK, all used, all ≥7 days old at
+pin time, no overrides, lockfile committed. No automated advisory DB
+check was run (no `osv-scanner`/`pub audit` tooling available) — manual
+review found no known issues; re-check before release (Phase 16).
