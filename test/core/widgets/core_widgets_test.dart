@@ -6,6 +6,7 @@ import 'package:task_next/core/widgets/app_confirmation_dialog.dart';
 import 'package:task_next/core/widgets/app_empty_state.dart';
 import 'package:task_next/core/widgets/app_error_state.dart';
 import 'package:task_next/core/widgets/app_loading_indicator.dart';
+import 'package:task_next/core/widgets/app_snack_bar.dart';
 import 'package:task_next/core/widgets/app_text_field.dart';
 
 Widget wrap(Widget child) {
@@ -225,6 +226,35 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Discard'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('showAppSnackBar', () {
+    testWidgets('shows message and replaces a visible snackbar', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () {
+                  showAppSnackBar(context, 'Saved');
+                  showAppSnackBar(context, 'Failed', isError: true);
+                },
+                child: const Text('trigger'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('trigger'));
+      await tester.pump();
+
+      expect(find.text('Failed'), findsOneWidget);
+      expect(find.text('Saved'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

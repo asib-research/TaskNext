@@ -8,6 +8,7 @@ import 'package:task_next/features/todo/domain/usecases/delete_todo.dart';
 import 'package:task_next/features/todo/domain/usecases/get_todo_by_id.dart';
 import 'package:task_next/features/todo/domain/usecases/get_todos.dart';
 import 'package:task_next/features/todo/domain/usecases/update_todo.dart';
+import 'package:task_next/features/todo/domain/usecases/watch_todos.dart';
 
 import '../../helpers/in_memory_todo_repository.dart';
 
@@ -149,6 +150,59 @@ void main() {
         useCase(id: 'x', title: 't'),
         throwsA(isA<StorageFailure>()),
       );
+    });
+  });
+
+  group('WatchTodos', () {
+    test('emits the current sorted list and subsequent changes', () async {
+      final repo = InMemoryTodoRepository();
+      addTearDown(repo.dispose);
+      final emissions = <List<String>>[];
+      final sub = WatchTodos(
+        repo,
+      )().listen((todos) => emissions.add(todos.map((t) => t.id).toList()));
+      addTearDown(sub.cancel);
+      await pumpEventQueue();
+
+      repo.seed(TodoEntity.create(id: 'a', title: 'a', now: t0));
+      await pumpEventQueue();
+      repo.seed(TodoEntity.create(id: 'b', title: 'b', now: t1));
+      await pumpEventQueue();
+
+      // Broadcast streams emit only on mutation; 'a' is seeded after
+      // subscribing so both writes are observed.
+      expect(emissions, [
+        ['a'],
+        ['b', 'a'], // t1 is later -> createdAt descending
+      ]);
+    });
+
+    test('propagates stream errors to subscribers', () async {
+      final repo = InMemoryTodoRepository();
+      addTearDown(repo.dispose);
+      final errors = <Object>[];
+      final sub = WatchTodos(repo)().listen((_) {}, onError: errors.add);
+      addTearDown(sub.cancel);
+
+      repo.streamError = const StorageFailure('watch broke');
+      repo.seed(TodoEntity.create(id: 'x', title: 'x', now: t0));
+      await pumpEventQueue();
+
+      expect(errors.single, isA<StorageFailure>());
+    });
+
+    test('stops emitting after subscription cancellation', () async {
+      final repo = InMemoryTodoRepository();
+      addTearDown(repo.dispose);
+      var count = 0;
+      final sub = WatchTodos(repo)().listen((_) => count++);
+      await pumpEventQueue();
+      await sub.cancel();
+
+      repo.seed(TodoEntity.create(id: 'x', title: 'x', now: t0));
+      await pumpEventQueue();
+
+      expect(count, 0);
     });
   });
 

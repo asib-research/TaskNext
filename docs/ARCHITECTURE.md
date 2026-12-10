@@ -229,13 +229,13 @@ Navigation uses `Get.toNamed`/`Get.back`; no mutable Hive objects passed between
 
 | Level | Approach |
 |---|---|
-| Unit | Plain `flutter test`/`test` on entities, validation, use cases, mappers — no Flutter binding needed where possible |
-| Database/Repository | Real Hive CE in a temporary directory (`Directory.systemTemp` + `Hive.init(path)`), adapter registered, box opened/closed per test |
-| ViewModel | `Get.testMode`/manual `Get.put` overrides with mocktail fakes; reset registrations in `tearDown` |
-| Widget | `pumpWidget` with `GetMaterialApp` + test bindings; fake repositories |
-| Integration | `integration_test` on device/emulator against real Hive in app sandbox |
+| Unit | Plain `flutter test`/`test` on entities, validation, use cases — deterministic injected clocks/IDs; `InMemoryTodoRepository` (test-only) with failure injection |
+| Database/Repository | Real Hive CE in a temporary directory (`Directory.systemTemp` + `AppDatabase.initialize(path:)`), adapter registered, box closed per test |
+| ViewModel | Manual construction with use cases over `InMemoryTodoRepository`; plus `test/presentation/` ViewModel tests wired to real Hive |
+| Widget | `pumpWidget` with `GetMaterialApp` + test bindings; real Hive in temp dirs |
+| Architecture | Source-level scan forbidding `StatefulWidget`/`State<`/`setState`/`StatefulBuilder` |
 
-GetX registrations are isolated per test via `Get.reset()`/fresh `GetMaterialApp` instances.
+GetX registrations are isolated per test via fresh `GetMaterialApp` instances and explicit `Get.delete`/`Get.reset` cleanup. See `docs/TESTING.md` for strategy and measured coverage.
 
 ## 13. Theme and Design System
 

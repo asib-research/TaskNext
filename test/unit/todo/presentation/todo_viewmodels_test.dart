@@ -211,6 +211,39 @@ void main() {
       expect(vm.state.value.todos.single.id, 't1');
     });
 
+    test('non-Failure load errors surface a sanitized message', () async {
+      repository.getAllError = StateError('unexpected');
+      final vm = buildListVm();
+      addTearDown(vm.onClose);
+      await pumpEventQueue();
+
+      expect(vm.state.value.status, TodoListStatus.error);
+      expect(vm.state.value.errorMessage, 'Failed to load todos');
+      expect(vm.state.value.errorMessage, isNot(contains('unexpected')));
+    });
+
+    test(
+      'non-Failure mutation errors surface a generic operation error',
+      () async {
+        final todo = makeTodo('t1');
+        repository.seed(todo);
+        repository.updateError = StateError('disk exploded');
+        final vm = buildListVm();
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+
+        final ok = await vm.toggleCompletion(todo);
+        await pumpEventQueue();
+
+        expect(ok, isFalse);
+        expect(vm.state.value.operationErrorMessage, 'Operation failed');
+        expect(
+          vm.state.value.operationErrorMessage,
+          isNot(contains('exploded')),
+        );
+      },
+    );
+
     test('cancels its subscription on close', () async {
       final vm = buildListVm();
       await pumpEventQueue();
@@ -326,6 +359,30 @@ void main() {
         expect(vm.state.value.isDirty, isFalse);
       });
 
+      test('non-Failure load errors surface a sanitized message', () async {
+        repository.getByIdError = StateError('corrupt');
+        final vm = buildFormVm(todoId: 'u1');
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+
+        expect(vm.state.value.status, TodoFormStatus.failure);
+        expect(vm.state.value.submitErrorMessage, 'Failed to load todo');
+      });
+
+      test('non-Failure submit errors surface a sanitized message', () async {
+        final vm = buildFormVm();
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+        vm.updateTitle('Task');
+        repository.createError = StateError('io');
+
+        final ok = await vm.submit();
+
+        expect(ok, isFalse);
+        expect(vm.state.value.status, TodoFormStatus.failure);
+        expect(vm.state.value.submitErrorMessage, 'Failed to save todo');
+      });
+
       test('missing record surfaces a failure state', () async {
         final vm = buildFormVm(todoId: 'nope');
         addTearDown(vm.onClose);
@@ -409,6 +466,65 @@ void main() {
       vm.onClose();
       gate.complete();
       expect(await submitFuture, isTrue);
+    });
+
+    group('lifecycle and resources', () {
+      test('update-mode load populates the owned text controllers', () async {
+        repository.seed(
+          makeTodo('u1', title: 'Existing').copyWith(description: 'notes'),
+        );
+        final vm = buildFormVm(todoId: 'u1');
+        addTearDown(vm.onClose);
+        await pumpEventQueue();
+
+        expect(vm.titleController.text, 'Existing u1');
+        expect(vm.descriptionController.text, 'notes');
+      });
+
+      test('onClose disposes text controllers', () {
+        final vm = buildFormVm();
+        vm.onInit();
+        vm.onClose();
+
+        expect(() => vm.titleController.text = 'x', throwsA(anything));
+        expect(() => vm.descriptionController.text = 'x', throwsA(anything));
+      });
+
+      test('mutations are no-ops after onClose', () async {
+        final vm = buildFormVm();
+        vm.onInit();
+        await pumpEventQueue();
+        vm.onClose();
+
+        final before = vm.state.value;
+        vm.updateTitle('late');
+        vm.updateDescription('late');
+        vm.setCompleted(true);
+        expect(await vm.submit(), isFalse);
+        expect(vm.state.value.title, before.title);
+        expect(vm.state.value.status, before.status);
+      });
+
+      test(
+        'state updates never rewrite controller text (no sync loops)',
+        () async {
+          repository.seed(makeTodo('u1'));
+          final vm = buildFormVm(todoId: 'u1');
+          addTearDown(vm.onClose);
+          await pumpEventQueue();
+          final loaded = vm.titleController.text;
+
+          // Simulates the widget writing user input into the controller,
+          // which is the only path that mutates controller text.
+          vm.titleController.text = 'User typed';
+          vm.updateTitle('User typed');
+          vm.setCompleted(true);
+          vm.updateDescription('d');
+
+          expect(vm.titleController.text, 'User typed');
+          expect(vm.titleController.text, isNot(loaded));
+        },
+      );
     });
   });
 }

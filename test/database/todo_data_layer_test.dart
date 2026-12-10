@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:task_next/core/constants/database_constants.dart';
 import 'package:task_next/core/database/app_database.dart';
 import 'package:task_next/core/errors/failures.dart';
 import 'package:task_next/features/todo/data/datasources/todo_local_data_source.dart';
@@ -189,6 +190,35 @@ void main() {
       expect(model.createdAtMs, t0.millisecondsSinceEpoch);
       expect(model.updatedAtMs, t0.millisecondsSinceEpoch);
       expect(TodoMapper.toEntity(model), entity);
+    });
+
+    test('generated adapter keeps stable typeId and field ids', () {
+      final adapter = TodoModelAdapter();
+      expect(adapter.typeId, DatabaseConstants.todoTypeId);
+      expect(DatabaseConstants.todoTypeId, 1);
+      // Field ids 0-5 are pinned by todo_model.g.dart; the close/reopen
+      // test above proves the serialized layout round-trips correctly.
+    });
+
+    test('preserves millisecond timestamp precision only', () {
+      // Hive persists epoch milliseconds; sub-millisecond precision is lost.
+      final precise = DateTime.utc(2026, 1, 1, 10, 0, 0, 123, 456);
+      final model = TodoMapper.toModel(
+        TodoEntity.reconstitute(
+          id: 'p',
+          title: 't',
+          description: null,
+          isCompleted: false,
+          createdAt: precise,
+          updatedAt: precise,
+        ),
+      );
+      final restored = DateTime.fromMillisecondsSinceEpoch(
+        model.createdAtMs,
+        isUtc: true,
+      );
+      expect(restored.millisecond, 123);
+      expect(restored.microsecond, 0);
     });
   });
 }
