@@ -199,7 +199,7 @@ flutter build apk --release   # release APK — signed with the upload key
 flutter build appbundle --release   # signed AAB for Google Play
 ```
 
-Release identity: `com.asibresearch.tasknext`, versionName 1.0.0, targetSdk 36, signed with a dedicated upload key (`android/app/upload-keystore.jks` + `android/key.properties`, both git-ignored — back them up offline). Play listing prep: `docs/PLAY_LISTING.md`; release status: `docs/DEPLOYMENT.md`.
+Release identity: `com.reflexit.asibtesting`, versionName 1.0.0, targetSdk 36, signed with a dedicated upload key (`android/app/upload-keystore.jks` + `android/key.properties`, both git-ignored — back them up offline). Play listing prep: `docs/PLAY_LISTING.md`; release status: `docs/DEPLOYMENT.md`.
 
 ## Supported Platforms & Verification Status
 

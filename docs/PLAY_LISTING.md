@@ -1,6 +1,6 @@
 # Google Play Listing Preparation — TaskNext
 
-Submission-ready metadata for `com.asibresearch.tasknext` (versionName 1.0.0, versionCode 1). All declarations below reflect **actual verified app behavior** — no assumptions. Owner must review before entering into Play Console.
+Submission-ready metadata for `com.reflexit.asibtesting` (versionName 1.0.0, versionCode 1). All declarations below reflect **actual verified app behavior** — no assumptions. Owner must review before entering into Play Console.
 
 ## 1. Store Listing
 

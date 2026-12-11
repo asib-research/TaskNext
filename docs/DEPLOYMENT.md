@@ -11,7 +11,7 @@ This document records the **current verified build state** and what remains befo
 | Release APK | `flutter build apk --release` | Builds (47.7 MB) — **signed with production upload key** |
 | Release AAB | `flutter build appbundle --release` | Builds (47.5 MB) — signed with production upload key |
 
-Release identity (verified via aapt2/apksigner): package `com.asibresearch.tasknext`, versionCode 1, versionName 1.0.0, targetSdk 36, compileSdk 36, minSdk 24, label `TaskNext`, ABIs arm64-v8a/armeabi-v7a/x86_64, V2 signature (upload key).
+Release identity (verified via aapt2/apksigner): package `com.reflexit.asibtesting`, versionCode 1, versionName 1.0.0, targetSdk 36, compileSdk 36, minSdk 24, label `TaskNext`, ABIs arm64-v8a/armeabi-v7a/x86_64, V2 signature (upload key).
 
 Release-mode device verification (Phase 16, signed APK on TECNO KF8 + tablet_api36): create/update/delete CRUD via real UI interaction, task persistence across `am force-stop` + relaunch, delete-confirmation dialog, light/dark themes (system night-mode, screenshot brightness-verified on emulator), portrait/landscape rotation. Play listing metadata: `docs/PLAY_LISTING.md`.
 
@@ -25,7 +25,7 @@ Release merged manifest verified: **no permissions**, `allowBackup="false"`, `da
 
 ## 3. Pending Before Submission (owner actions in Play Console)
 
-- ~~Application identifiers~~ — done: `com.asibresearch.tasknext` (Android, verified in release artifacts) and iOS bundle IDs `com.asibresearch.tasknext` / `.RunnerTests` (structural edit only — no Xcode build available).
+- ~~Application identifiers~~ — done: `com.reflexit.asibtesting` (Android application ID) and iOS bundle IDs `com.asibresearch.tasknext` / `.RunnerTests` (structural edit only — no Xcode build available).
 - ~~Production signing~~ — done: upload keystore `android/app/upload-keystore.jks` + `android/key.properties` (both git-ignored); owner must back them up offline.
 - ~~AAB build + validation~~ — done: `app-release.aab` built and signed; final bundletool validation optional before upload.
 - **Play Console submission** — create app, enroll Play App Signing, upload AAB, complete listing/Data Safety/content rating per `docs/PLAY_LISTING.md`, supply store graphics.

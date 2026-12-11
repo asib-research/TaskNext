@@ -23,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.asibresearch.tasknext"
+        applicationId = "com.reflexit.asibtesting"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
